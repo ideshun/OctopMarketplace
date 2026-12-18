@@ -2,13 +2,14 @@
 
 [中文版](./README_CN.md)
 
-Community catalog of experts and plugins for [Octop](https://github.com/TencentCloud/Octop).
+Community catalog of experts, plugins, and themes for [Octop](https://github.com/TencentCloud/Octop).
 
-Octop installs experts, skills, and plugins from this catalog. The Octop wheel does not ship these packages, and Octop does not read this tree at startup.
+Octop installs experts, skills, plugins, and themes from this catalog. The Octop wheel does not ship these packages, and Octop does not read this tree at startup.
 
 ```text
 experts/    one directory per expert; skills live in skills/<name>/
 plugins/    one directory per plugin (plugin.yaml + main.py)
+themes/     one directory per theme (theme.json + entry static assets)
 ```
 
 There is no separate skill directory. A skill is the `skills/<name>/SKILL.md` package inside its expert.
@@ -42,12 +43,26 @@ plugins/<id>/
 
 `plugin.yaml` needs `id`, `version`, `name`, `description`, `entry`, and `kind`.
 
+## Add a theme
+
+A theme is a complete frontend bundle (not a CSS skin). Manifest fields match Octop's `theme.json` schema.
+
+```text
+themes/<id>/
+├── theme.json       # id matches the directory name
+├── preview.png      # optional: png, jpg, webp, gif, or svg
+└── dist/
+    └── index.html   # required; path set by theme.json → entry
+```
+
+`theme.json` needs `id`, `name`, `version`, and `entry`. Optional: `author`, `description`, `min_octop_version`, `preview`. Do not use id `default` (reserved for the built-in dashboard).
+
 ## Contributing
 
-Pull requests are welcome. Experts, plugins, skills, translations, and fixes all belong here.
+Pull requests are welcome. Experts, plugins, themes, skills, translations, and fixes all belong here.
 
 1. Fork this repository and branch from `main`.
-2. Add or update one expert or one plugin. Keep the directory name equal to its `id`.
+2. Add or update one expert, plugin, or theme. Keep the directory name equal to its `id`.
 3. Write user-facing copy in both Chinese and English when the format has `zh` and `en` fields.
 4. Leave secrets, tokens, and private data out. Keep a license file inside a package when you are not the one who can relicense it.
 5. Open a pull request against `main` and say what the package does and how you checked it.
