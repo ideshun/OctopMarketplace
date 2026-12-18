@@ -2,13 +2,14 @@
 
 [English](./README.md)
 
-[Octop](https://github.com/TencentCloud/Octop) 的社区专家与插件目录。
+[Octop](https://github.com/TencentCloud/Octop) 的社区专家、插件与主题目录。
 
-Octop 从这里安装专家、技能和插件。这些包不打进 Octop 的安装包，Octop 启动时也不会读取这棵目录。
+Octop 从这里安装专家、技能、插件和主题。这些包不打进 Octop 的安装包，Octop 启动时也不会读取这棵目录。
 
 ```text
 experts/    每个专家一个目录；技能在 skills/<name>/
 plugins/    每个插件一个目录（plugin.yaml + main.py）
+themes/     每个主题一个目录（theme.json + entry 静态资源）
 ```
 
 没有单独的技能目录。一份技能就是所属专家里的 `skills/<name>/SKILL.md`。
@@ -42,12 +43,26 @@ plugins/<id>/
 
 `plugin.yaml` 至少要有 `id`、`version`、`name`、`description`、`entry`、`kind`。
 
+## 新增主题
+
+主题是一套完整前端，不是换肤样式。清单字段与 Octop 的 `theme.json` 规范一致。
+
+```text
+themes/<id>/
+├── theme.json       # id 与目录名一致
+├── preview.png      # 可选：png、jpg、webp、gif、svg
+└── dist/
+    └── index.html   # 必填；路径由 theme.json → entry 指定
+```
+
+`theme.json` 至少要有 `id`、`name`、`version`、`entry`。可选：`author`、`description`、`min_octop_version`、`preview`。不要使用 id `default`（内置控制台保留）。
+
 ## 参与贡献
 
-欢迎提 Pull Request。新的专家、插件、技能、翻译和勘误都可以放在这里。
+欢迎提 Pull Request。新的专家、插件、主题、技能、翻译和勘误都可以放在这里。
 
 1. Fork 本仓库，从 `main` 拉分支。
-2. 新增或修改一个专家或一个插件。目录名要和它的 `id` 一致。
+2. 新增或修改一个专家、插件或主题。目录名要和它的 `id` 一致。
 3. 格式里有 `zh` / `en` 字段时，面向用户的文案两种语言都写。
 4. 不要提交密钥、令牌或私人数据。内容不是你能改许可的，请在该包里保留原来的 license 文件。
 5. 向 `main` 提 Pull Request，说明这个包做什么、你怎么验证过。
