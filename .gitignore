@@ -7,3 +7,7 @@ coscli_output/
 
 # Generated upload tree. Built by scripts/build-market.py.
 octop/market/
+
+# Theme packages commit source and the build setup. Output stays local.
+themes/**/dist/
+themes/**/node_modules/
