@@ -45,21 +45,32 @@ plugins/<id>/
 
 ## Add a theme
 
-A theme is a complete frontend (not a CSS skin). Commit the **source and the build setup**. Leave the build output out of the repository. Manifest fields match Octop's `theme.json` schema. A local build writes `index.html` into the directory named by `entry` (usually `dist`); Octop loads that file after install.
+A theme is a complete frontend (not a CSS skin). Commit the source and a `package.json` manifest that records how to build it, the same way a DSH plugin manifest records its package. Leave build output out of the repository. After a local build, Octop loads `theme.json`.
 
 ```text
 themes/<id>/
-├── theme.json         # id matches the directory name; entry is the build output dir
+├── package.json       # manifest: name, version, scripts.build, files
+├── theme.json         # Octop runtime manifest; id matches the directory
 ├── preview.png        # optional: png, jpg, webp, gif, or svg
-├── package.json       # scripts.build writes index.html into entry
-├── package-lock.json  # or the lockfile for this toolchain
-├── vite.config.ts     # or equivalent; base = "/"; build.outDir = entry
-└── src/               # theme source
-    └── ...
+└── src/               # source listed in package.json "files"
 ```
 
-- `package.json` records how to install and build (for example `npm ci`, then `npm run build`). The build writes `index.html` into `theme.json` → `entry` (usually `"dist"`).
-- Do not commit `dist/`, `node_modules/`, or other build output. Generate them locally before trying the theme.
+```json
+{
+  "name": "my-theme",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A custom Octop frontend.",
+  "scripts": {
+    "build": "vite build"
+  },
+  "files": ["src", "theme.json", "preview.png"]
+}
+```
+
+- `name` matches the directory and `theme.json` `id`. `version` matches `theme.json` `version`.
+- `scripts.build` is the build. It writes `index.html` into the directory named by `theme.json` `entry` (usually `"dist"`). Put the toolchain config next to the source and list it in `files` when the command needs it.
+- `files` lists source and the manifests. Leave `dist/` and `node_modules/` out of `files` and out of the commit.
 - Put `theme.json` and `preview` next to the build output, not inside it.
 - `theme.json` needs `id`, `name`, `version`, and `entry`. Optional: `author`, `description`, `min_octop_version`, `preview`.
 - Do not use id `default` (reserved for the built-in dashboard).
