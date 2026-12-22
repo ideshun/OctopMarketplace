@@ -9,7 +9,7 @@ Octop installs experts, skills, plugins, and themes from this catalog. The Octop
 ```text
 experts/    one directory per expert; skills live in skills/<name>/
 plugins/    one directory per plugin (plugin.yaml + main.py)
-themes/     one directory per theme (theme.json + entry static assets)
+themes/     one directory per theme (source and how to build it; theme.json)
 ```
 
 There is no separate skill directory. A skill is the `skills/<name>/SKILL.md` package inside its expert.
@@ -45,17 +45,35 @@ plugins/<id>/
 
 ## Add a theme
 
-A theme is a complete frontend bundle (not a CSS skin). Manifest fields match Octop's `theme.json` schema.
+A theme is a complete frontend (not a CSS skin). Commit the source and a `package.json` manifest that records how to build it, the same way a DSH plugin manifest records its package. Leave build output out of the repository. After a local build, Octop loads `theme.json`.
 
 ```text
 themes/<id>/
-├── theme.json       # id matches the directory name
-├── preview.png      # optional: png, jpg, webp, gif, or svg
-└── dist/
-    └── index.html   # required; path set by theme.json → entry
+├── package.json       # manifest: name, version, scripts.build, files
+├── theme.json         # Octop runtime manifest; id matches the directory
+├── preview.png        # optional: png, jpg, webp, gif, or svg
+└── src/               # source listed in package.json "files"
 ```
 
-`theme.json` needs `id`, `name`, `version`, and `entry`. Optional: `author`, `description`, `min_octop_version`, `preview`. Do not use id `default` (reserved for the built-in dashboard).
+```json
+{
+  "name": "my-theme",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A custom Octop frontend.",
+  "scripts": {
+    "build": "vite build"
+  },
+  "files": ["src", "theme.json", "preview.png"]
+}
+```
+
+- `name` matches the directory and `theme.json` `id`. `version` matches `theme.json` `version`.
+- `scripts.build` is the build. It writes `index.html` into the directory named by `theme.json` `entry` (usually `"dist"`). Put the toolchain config next to the source and list it in `files` when the command needs it.
+- `files` lists source and the manifests. Leave `dist/` and `node_modules/` out of `files` and out of the commit.
+- Put `theme.json` and `preview` next to the build output, not inside it.
+- `theme.json` needs `id`, `name`, `version`, and `entry`. Optional: `author`, `description`, `min_octop_version`, `preview`.
+- Do not use id `default` (reserved for the built-in dashboard).
 
 ## Contributing
 

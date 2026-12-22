@@ -9,7 +9,7 @@ Octop 从这里安装专家、技能、插件和主题。这些包不打进 Octo
 ```text
 experts/    每个专家一个目录；技能在 skills/<name>/
 plugins/    每个插件一个目录（plugin.yaml + main.py）
-themes/     每个主题一个目录（theme.json + entry 静态资源）
+themes/     每个主题一个目录（源码和构建方式；theme.json）
 ```
 
 没有单独的技能目录。一份技能就是所属专家里的 `skills/<name>/SKILL.md`。
@@ -45,17 +45,35 @@ plugins/<id>/
 
 ## 新增主题
 
-主题是一套完整前端，不是换肤样式。清单字段与 Octop 的 `theme.json` 规范一致。
+主题是一套完整前端，不是换肤样式。只提交源码，以及一份写明构建方式的 `package.json` 清单。构建产物不入库。本地构建之后，Octop 读取 `theme.json`。
 
 ```text
 themes/<id>/
-├── theme.json       # id 与目录名一致
-├── preview.png      # 可选：png、jpg、webp、gif、svg
-└── dist/
-    └── index.html   # 必填；路径由 theme.json → entry 指定
+├── package.json       # 清单：name、version、scripts.build、files
+├── theme.json         # Octop 运行时清单；id 与目录名一致
+├── preview.png        # 可选：png、jpg、webp、gif、svg
+└── src/               # package.json 的 files 里点名的源码
 ```
 
-`theme.json` 至少要有 `id`、`name`、`version`、`entry`。可选：`author`、`description`、`min_octop_version`、`preview`。不要使用 id `default`（内置控制台保留）。
+```json
+{
+  "name": "my-theme",
+  "version": "1.0.0",
+  "private": true,
+  "description": "自定义 Octop 前端。",
+  "scripts": {
+    "build": "vite build"
+  },
+  "files": ["src", "theme.json", "preview.png"]
+}
+```
+
+- `name` 与目录名、`theme.json` 的 `id` 一致。`version` 与 `theme.json` 的 `version` 一致。
+- `scripts.build` 就是构建方式。它把 `index.html` 写到 `theme.json` 的 `entry`（通常为 `"dist"`）。构建命令依赖的配置和源码放在一起，并写进 `files`。
+- `files` 只列源码和清单。`dist/`、`node_modules/` 不写进 `files`，也不提交。
+- `theme.json` 和 `preview` 放在构建输出旁边，不要放进输出目录。
+- `theme.json` 至少要有 `id`、`name`、`version`、`entry`。可选：`author`、`description`、`min_octop_version`、`preview`。
+- 不要使用 id `default`（内置控制台保留）。
 
 ## 参与贡献
 
