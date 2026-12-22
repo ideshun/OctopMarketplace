@@ -45,7 +45,7 @@ plugins/<id>/
 
 ## Add a theme
 
-A theme is a complete frontend (not a CSS skin). Commit the source and a `package.json` manifest that records how to build it, the same way a DSH plugin manifest records its package. Leave build output out of the repository. After a local build, Octop loads `theme.json`.
+A theme is a complete frontend (not a CSS skin). Commit the source and a `package.json` manifest that records how to build it, the same way a DSH plugin manifest records its package. Leave build output out of the repository. After a local build, Octop loads `theme.json`. A working example is `themes/theme-starter/`.
 
 ```text
 themes/<id>/

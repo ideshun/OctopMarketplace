@@ -1,0 +1,10 @@
+{
+  "id": "theme-starter",
+  "name": "Octop Theme Starter",
+  "version": "1.0.0",
+  "entry": "dist",
+  "author": "Octop Marketplace",
+  "description": "A simple Octop frontend: health check, login, and expert list.",
+  "min_octop_version": "0.1.0",
+  "preview": "preview.svg"
+}

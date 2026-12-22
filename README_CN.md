@@ -45,7 +45,7 @@ plugins/<id>/
 
 ## 新增主题
 
-主题是一套完整前端，不是换肤样式。只提交源码，以及一份写明构建方式的 `package.json` 清单。构建产物不入库。本地构建之后，Octop 读取 `theme.json`。
+主题是一套完整前端，不是换肤样式。只提交源码，以及一份写明构建方式的 `package.json` 清单。构建产物不入库。本地构建之后，Octop 读取 `theme.json`。现成示例在 `themes/theme-starter/`。
 
 ```text
 themes/<id>/
