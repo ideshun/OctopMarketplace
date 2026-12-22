@@ -72,6 +72,10 @@ PLUGIN_EN: dict[str, tuple[str, str]] = {
         "Daily English",
         "A word a day, with pronunciation, definition, and an example.",
     ),
+    "expert-workbench": (
+        "Expert Workbench",
+        "Show expert status, task counts, cron jobs, and token load in the Apps sidebar.",
+    ),
     "fortune": ("Fortune", "Roll dice, draw a lot, or see today's fortune as a chat card."),
     "fun-facts": ("Fun Facts", "Random trivia and light jokes."),
     "github-trending": (

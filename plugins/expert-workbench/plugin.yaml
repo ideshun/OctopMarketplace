@@ -1,0 +1,20 @@
+id: expert-workbench
+version: 0.1.0
+name: 专家工作台
+description: 在侧边栏「应用」中查看专家工作状态、任务数、定时作业与 Token 负载
+icon: icon.svg
+group: tools
+kind: tool
+entry: main.py
+
+apps:
+  - id: workbench
+    name: 专家工作台
+    labels:
+      zh: 专家工作台
+      en: Expert Workbench
+    description: 实时监控专家工作/空闲状态、任务数、定时作业与 Token 负载
+    icon: monitor
+    mode: iframe
+    entry: ui/workbench/index.html
+    order: 10
