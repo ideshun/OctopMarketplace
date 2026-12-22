@@ -128,6 +128,22 @@ ICON_SUFFIXES = {".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".avif"}
 AVATAR_SUFFIXES = (".svg", ".avif", ".png", ".webp", ".jpg", ".jpeg", ".gif")
 
 
+def parse_scopes(raw: str) -> list[str]:
+    valid = ("plugins", "experts")
+    scopes: list[str] = []
+    for part in raw.split(","):
+        scope = part.strip().lower()
+        if not scope:
+            continue
+        if scope not in valid:
+            raise SystemExit(f"invalid scope {scope!r}; expected one of {', '.join(valid)}")
+        if scope not in scopes:
+            scopes.append(scope)
+    if not scopes:
+        raise SystemExit("no scopes specified")
+    return scopes
+
+
 def main() -> int:
     repo_root = Path(__file__).resolve().parents[1]
     load_env(repo_root / ".env")
@@ -137,25 +153,38 @@ def main() -> int:
         default=".",
         help="Directory that will contain octop/market/. Default: this repository.",
     )
+    parser.add_argument(
+        "--scopes",
+        default="plugins,experts",
+        help="Comma-separated scopes to build (plugins,experts). Default: plugins,experts.",
+    )
     args = parser.parse_args()
+    scopes = parse_scopes(args.scopes)
     out_root = Path(args.out)
     if not out_root.is_absolute():
         out_root = (repo_root / out_root).resolve()
     plugins_root, experts_root, avatars_root = catalog_roots(repo_root)
-    if not plugins_root.is_dir() or not experts_root.is_dir():
-        print(f"catalog not found under {repo_root}", file=sys.stderr)
+    if "plugins" in scopes and not plugins_root.is_dir():
+        print(f"plugins catalog not found under {repo_root}", file=sys.stderr)
+        return 1
+    if "experts" in scopes and not experts_root.is_dir():
+        print(f"experts catalog not found under {repo_root}", file=sys.stderr)
         return 1
     market = out_root / MARKET_ROOT
-    if market.exists():
-        remove_tree(market)
-    market.mkdir(parents=True)
+    market.mkdir(parents=True, exist_ok=True)
+    for scope in scopes:
+        scope_dir = market / scope
+        if scope_dir.exists():
+            remove_tree(scope_dir)
 
-    plugin_ids = build_plugins(plugins_root, market)
-    expert_ids = build_experts(experts_root, avatars_root, market)
-    write_json(market / "plugins" / "index.json", plugin_ids)
-    write_json(market / "experts" / "index.json", expert_ids)
-    print(f"plugins {len(plugin_ids)}")
-    print(f"experts {len(expert_ids)}")
+    if "plugins" in scopes:
+        plugin_ids = build_plugins(plugins_root, market)
+        write_json(market / "plugins" / "index.json", plugin_ids)
+        print(f"plugins {len(plugin_ids)}")
+    if "experts" in scopes:
+        expert_ids = build_experts(experts_root, avatars_root, market)
+        write_json(market / "experts" / "index.json", expert_ids)
+        print(f"experts {len(expert_ids)}")
     print(market)
     return 0
 
