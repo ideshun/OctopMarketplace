@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <rect width="640" height="400" fill="#f4efe6"/>
+  <rect x="36" y="36" width="568" height="328" rx="18" fill="#fffdf8" stroke="#ddd4c6"/>
+  <text x="64" y="96" fill="#1c1915" font-family="sans-serif" font-size="28">Octop Theme Starter</text>
+  <text x="64" y="132" fill="#6f675c" font-family="sans-serif" font-size="16">GET /api/health</text>
+  <rect x="64" y="152" width="512" height="72" rx="10" fill="#1c1915"/>
+  <text x="84" y="194" fill="#f4efe6" font-family="monospace" font-size="16">{ "ok": true }</text>
+  <text x="64" y="264" fill="#6f675c" font-family="sans-serif" font-size="16">登录后列出专家</text>
+  <rect x="64" y="284" width="148" height="40" rx="10" fill="#c45c26"/>
+  <text x="98" y="310" fill="#fffdf8" font-family="sans-serif" font-size="16">登录</text>
+</svg>

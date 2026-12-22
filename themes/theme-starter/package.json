@@ -1,0 +1,24 @@
+{
+  "name": "theme-starter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A simple Octop frontend starter.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "files": [
+    "index.html",
+    "src",
+    "vite.config.js",
+    "theme.json",
+    "preview.svg",
+    "README.md",
+    "package-lock.json"
+  ],
+  "devDependencies": {
+    "vite": "^6.4.1"
+  }
+}
