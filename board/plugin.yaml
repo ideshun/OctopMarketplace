@@ -1,0 +1,29 @@
+id: board
+version: 0.3.1
+name: Board
+description: 让专家读写看板任务卡（列出、查看、创建、评论、阻塞、完成），提供原生插件应用、实时会话监控、语音播报与运行参数配置
+author: ideshun
+kind: tool
+entry: main.py
+icon: icon.png
+group: ops
+settings_ui:
+  entry: ui/dist/settings.js
+apps:
+  - id: board
+    name: Board
+    labels:
+      zh: 看板
+      en: Board
+      ja: ボード
+      ko: 보드
+      fr: Tableau
+      de: Board
+      es: Tablero
+      pt: Quadro
+      ru: Доска
+    description: 多专家异步任务编排、实时会话监控与语音播报控制总台
+    icon: kanban
+    mode: iframe
+    entry: ui/board/index.html
+    order: 10

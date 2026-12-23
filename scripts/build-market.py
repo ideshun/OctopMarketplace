@@ -63,6 +63,10 @@ PLUGIN_EN: dict[str, tuple[str, str]] = {
         "arXiv Search",
         "Look up arXiv paper titles, authors, abstracts, and links. No API key.",
     ),
+    "board": (
+        "Board",
+        "Async multi-agent task board with live session monitoring and voice announcements.",
+    ),
     "bilibili-anime": (
         "Bilibili Anime",
         "Search Bilibili anime in chat, and play or switch episodes.",
