@@ -1,0 +1,31 @@
+{
+  "name": "bots-pro",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Shadcn-crafted 3-column Bots workspace theme focused on experts, with 100% Octop console parity.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspace octop-bots-app",
+    "build": "npm run build --workspace octop-bots-app",
+    "typecheck": "npm run typecheck --workspace octop-bots-app --if-present && npm run typecheck --workspace @octop/ui --if-present",
+    "lint": "npm run lint --workspace octop-bots-app --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test --workspace octop-bots-app --if-present"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "16.5.0",
+    "prettier": "3.0.0",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.76.0"
+  },
+  "workspaces": [
+    "packages/*"
+  ]
+}
