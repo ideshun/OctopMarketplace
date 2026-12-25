@@ -165,6 +165,7 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps>(function Select(
     defaultOpen,
     onDropdownVisibleChange,
     onOpenChange,
+    onBlur,
     mode,
     size = "middle",
     status,
@@ -506,6 +507,9 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps>(function Select(
   );
 
   const borderless = variant === "borderless" || bordered === false;
+  const ariaInvalid =
+    rest["aria-invalid"] === true || rest["aria-invalid"] === "true";
+  const effectiveStatus = status ?? (ariaInvalid ? "error" : undefined);
 
   return (
     <div
@@ -562,8 +566,9 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps>(function Select(
           open &&
             !borderless &&
             "border-[var(--border-strong)] ring-[3px] ring-[color-mix(in_srgb,var(--focus-accent)_18%,transparent)]",
-          status === "error" && "border-destructive ring-destructive/20",
-          status === "warning" && "border-warning ring-warning/20",
+          effectiveStatus === "error" &&
+            "border-destructive ring-destructive/20",
+          effectiveStatus === "warning" && "border-warning ring-warning/20",
           disabled && "cursor-not-allowed opacity-50",
         )}
       >
@@ -599,7 +604,10 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps>(function Select(
           aria-expanded={open}
           aria-disabled={disabled || undefined}
           aria-label={rest["aria-label"] as string | undefined}
+          aria-invalid={ariaInvalid || undefined}
+          aria-describedby={rest["aria-describedby"] as string | undefined}
           aria-controls={open ? listboxId : undefined}
+          onBlur={onBlur}
           aria-activedescendant={
             open && activeIndex >= 0 && activeIndex < visibleFlat.length
               ? `${listboxId}-opt-${activeIndex}`

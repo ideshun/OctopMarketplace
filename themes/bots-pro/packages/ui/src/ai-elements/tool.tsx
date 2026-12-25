@@ -135,13 +135,18 @@ function ToolContent({
   return (
     <CollapsibleContent
       data-slot="ai-tool-content"
-      className={cn(
-        "space-y-3 border-t border-border bg-background/60 p-3 text-xs duration-[300ms] ease-[var(--octop-ease)]",
-        className,
-      )}
+      className="duration-150 ease-out"
       {...props}
     >
-      {children}
+      <div
+        data-slot="ai-tool-content-inner"
+        className={cn(
+          "space-y-3 border-t border-border bg-background/60 p-3 text-xs",
+          className,
+        )}
+      >
+        {children}
+      </div>
     </CollapsibleContent>
   );
 }

@@ -121,12 +121,12 @@ export default function GeneratingIndicator({
       <div className="contents">
         {showAvatar ? <GeneratingAvatar agentId={agentId} /> : null}
         <div
-          className="octop-blur-in col-start-2 box-border flex min-w-0 max-w-full items-center gap-1.5 px-0 py-1 max-md:col-[2/-1]"
+          className="octop-blur-in col-start-2 box-border flex min-w-0 max-w-full items-center gap-1.5 px-0 py-0.5 max-md:col-[2/-1]"
           role="status"
           aria-live="polite"
         >
           <Loader size={13} />
-          <Shimmer className="min-w-0 text-xs text-muted-foreground">
+          <Shimmer className="block min-w-0 truncate text-xs leading-4 text-muted-foreground">
             {label}
           </Shimmer>
         </div>

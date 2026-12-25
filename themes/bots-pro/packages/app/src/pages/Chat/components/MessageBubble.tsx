@@ -80,7 +80,7 @@ import {
 } from "../../../api/types/hitl";
 
 const MESSAGE_BUBBLE_BASE_CLASS =
-  "group/msg-bubble mb-6 grid w-full grid-cols-[var(--chat-msg-avatar-slot,32px)_minmax(0,var(--chat-column-max,960px))_var(--chat-msg-avatar-slot,32px)] items-start justify-center gap-x-[var(--chat-msg-gutter,0px)] group-[]/assistant-turn:mb-0 max-md:gap-x-[var(--chat-msg-gutter)]";
+  "group/msg-bubble mb-6 grid w-full grid-cols-[var(--chat-msg-avatar-slot,32px)_minmax(0,var(--chat-column-max,960px))_var(--chat-msg-avatar-slot,32px)] items-start justify-center gap-x-[var(--chat-msg-gutter,0px)] in-data-[assistant-turn]:mb-0 max-md:gap-x-[var(--chat-msg-gutter)]";
 const ASSISTANT_BUBBLE_CLASS =
   "max-md:grid-cols-[var(--chat-msg-avatar-slot,28px)_minmax(0,1fr)] max-md:gap-x-[var(--chat-msg-gutter)] max-md:gap-y-0 max-md:has-[>[data-slot=avatar-col]]:gap-y-1.5";
 const ASSISTANT_BUBBLE_CONTENT_CLASS =

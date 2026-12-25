@@ -103,7 +103,7 @@ export default function ExpertNavActions({
   }
   return (
     <span
-      className="inline-flex shrink-0 items-center gap-px group-[]/minimal-header:mr-0.5"
+      className="inline-flex shrink-0 items-center gap-px in-data-[minimal-header]:mr-0.5"
       onClick={(e) => e.stopPropagation()}
     >
       <button

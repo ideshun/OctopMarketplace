@@ -863,7 +863,10 @@ export default function MinimalAgentSessionNav({
 
         return (
           <section key={block.key} className="mb-0.5">
-            <div className="group/minimal-header flex min-h-[30px] w-full items-center gap-1.5 rounded-[6px] pl-2 transition-[background] duration-150 hover:bg-accent">
+            <div
+              data-minimal-header=""
+              className="group/minimal-header flex min-h-[30px] w-full items-center gap-1.5 rounded-[6px] pl-2 transition-[background] duration-150 hover:bg-accent"
+            >
               <span className="size-[22px] shrink-0">
                 <button
                   type="button"

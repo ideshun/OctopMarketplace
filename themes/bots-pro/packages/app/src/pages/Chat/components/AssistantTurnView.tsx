@@ -386,7 +386,10 @@ export default function AssistantTurnView({
   );
 
   return (
-    <div className="group/assistant-turn mb-4 flex flex-col gap-1 has-[>[data-slot=turn-inset]:empty:only-child]:hidden">
+    <div
+      data-assistant-turn=""
+      className="group/assistant-turn mb-4 flex flex-col gap-1 has-[>[data-slot=turn-inset]:empty:only-child]:hidden"
+    >
       {segmentProcess.map(({ split, hitl }, idx) => {
         const showProcess =
           !compactProcess && hasProcessContent(split, deferLoneDecision);

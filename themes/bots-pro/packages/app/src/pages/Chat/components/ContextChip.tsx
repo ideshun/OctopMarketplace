@@ -70,6 +70,7 @@ export default function ContextChip({
 }: ContextChipProps) {
   return (
     <div
+      data-chip-compact={compact ? "" : undefined}
       title={compact && !iconOnly ? label : undefined}
       aria-label={iconOnly ? label : undefined}
       className={cn(

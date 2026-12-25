@@ -250,8 +250,14 @@ function AssistantProcessSummary({
   const { t } = useTranslation();
   const [collapseThinking] = useCollapseThinking(isTeam);
   const [expanded, setExpanded] = useState(isStreaming && !collapseThinking);
+  const [hasOpened, setHasOpened] = useState(expanded);
   const prevStreaming = useRef(isStreaming);
   const prevCollapseThinking = useRef(collapseThinking);
+  const reasoningRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (expanded) setHasOpened(true);
+  }, [expanded]);
   const { toolCount, thinkingCount } = useMemo(
     () => countProcessStats(statsSplit ?? split),
     [statsSplit, split],
@@ -321,10 +327,29 @@ function AssistantProcessSummary({
 
   return (
     <Reasoning
+      ref={reasoningRef}
       open={expanded}
       onOpenChange={(open) => {
-        const anchor = document.activeElement;
+        const anchor = reasoningRef.current ?? document.activeElement;
         if (anchor instanceof HTMLElement) holdMessageListScroll(anchor);
+        if (!open && reasoningRef.current) {
+          const el = reasoningRef.current;
+          const scroller = el.closest(".messageList");
+          if (scroller instanceof HTMLElement) {
+            const elRect = el.getBoundingClientRect();
+            const scrollerRect = scroller.getBoundingClientRect();
+            // 仅当过程块顶部已滚出视口（处于吸顶态）时，收起后定位回该条顶部
+            if (elRect.top < scrollerRect.top - 2) {
+              const targetTop = Math.max(
+                0,
+                scroller.scrollTop + (elRect.top - scrollerRect.top) - 16,
+              );
+              requestAnimationFrame(() => {
+                scroller.scrollTop = targetTop;
+              });
+            }
+          }
+        }
         setExpanded(open);
       }}
       isStreaming={isStreaming}
@@ -339,7 +364,7 @@ function AssistantProcessSummary({
         }}
         isStreaming={Boolean(liveHint)}
         className={cn(
-          "h-[var(--chat-process-avatar-size,24px)] items-center gap-1 px-0 py-0 text-xs font-normal hover:bg-transparent",
+          "h-[var(--chat-process-avatar-size,24px)] items-center gap-1 px-0 py-0 text-xs leading-4 font-normal hover:bg-transparent group-data-[open]/reasoning:sticky group-data-[open]/reasoning:top-0 group-data-[open]/reasoning:z-10 group-data-[open]/reasoning:w-full group-data-[open]/reasoning:rounded-none group-data-[open]/reasoning:bg-background group-data-[open]/reasoning:hover:bg-background",
           liveHint && "text-foreground hover:text-foreground",
         )}
         aria-busy={liveHint ? true : undefined}
@@ -347,7 +372,7 @@ function AssistantProcessSummary({
         <span
           data-slot="trace-line"
           data-status={liveHint ? "running" : undefined}
-          className="flex w-fit max-w-full min-w-0 items-center gap-1.5 text-xs"
+          className="flex w-fit max-w-full min-w-0 items-center gap-1.5 text-xs leading-4"
         >
           <span
             data-slot="trace-icon"
@@ -363,9 +388,9 @@ function AssistantProcessSummary({
               />
             )}
           </span>
-          <span data-slot="trace-title" className="min-w-0 truncate">
+          <span data-slot="trace-title" className="min-w-0 truncate leading-4">
             {liveHint ? (
-              <Shimmer className="max-w-full overflow-hidden text-ellipsis whitespace-nowrap">
+              <Shimmer className="block max-w-full truncate leading-4">
                 {liveHint}
               </Shimmer>
             ) : (
@@ -379,7 +404,10 @@ function AssistantProcessSummary({
           className="size-3.5 shrink-0 transition-transform group-data-[open]/reasoning:rotate-90"
         />
       </ReasoningTrigger>
-      <ReasoningContent className="flex flex-col gap-1.5">
+      <ReasoningContent
+        keepMounted={hasOpened}
+        className="flex flex-col gap-1.5"
+      >
         {split.processSteps.map((step, idx) => {
           const isFirst = idx === 0;
           const isLast = idx === split.processSteps.length - 1;

@@ -15,7 +15,7 @@ export function skillChipIcon(skill: SkillSpec): ReactNode {
       <img
         src={iconUrl}
         alt=""
-        className="size-3.5 object-contain group-[]/chip-compact:size-3"
+        className="size-3.5 object-contain in-data-[chip-compact]:size-3"
       />
     );
   }

@@ -333,7 +333,25 @@ function createFormInstance(form: AnyForm): FormInstance<any> {
         | undefined;
       const valid = await form.trigger(namesToValidate as never);
       if (!valid) {
-        const errorFields = collectErrors(form.formState.errors);
+        let errorFields = collectErrors(form.formState.errors);
+        if (errorFields.length === 0) {
+          const candidates =
+            namesToValidate ?? Object.keys(form.getValues() ?? {});
+          errorFields = candidates
+            .map((key): FieldError | null => {
+              const state = form.getFieldState(
+                key as never,
+                form.formState,
+              ) as {
+                error?: { message?: unknown };
+              };
+              const msg = state.error?.message
+                ? String(state.error.message)
+                : "";
+              return msg ? { name: key.split("."), errors: [msg] } : null;
+            })
+            .filter((entry): entry is FieldError => entry !== null);
+        }
         const error = new Error(
           errorFields[0]?.errors[0] ?? "Validation failed",
         ) as Error & {
@@ -359,16 +377,19 @@ function createFormInstance(form: AnyForm): FormInstance<any> {
     },
     setFields: (fields) => {
       fields.forEach((field) => {
+        const rhName = toRHName(field.name);
         // A present-but-undefined `value` is how callers clear a field and
         // roll back to "untouched"; only a missing key means "leave it alone".
         if ("value" in field) {
-          form.setValue(toRHName(field.name) as never, field.value as never);
+          form.setValue(rhName as never, field.value as never);
         }
         if (field.errors && field.errors.length > 0) {
-          form.setError(toRHName(field.name) as never, {
+          form.setError(rhName as never, {
             type: "manual",
             message: field.errors[0],
           });
+        } else if (Array.isArray(field.errors)) {
+          form.clearErrors(rhName as never);
         }
       });
     },
@@ -516,7 +537,7 @@ function FormComponent<Values extends FieldValues = Record<string, unknown>>({
   ...rest
 }: FormProps<Values> & { onReset?: () => void }) {
   const createdForm = useRHForm<FieldValues>({
-    mode: "onTouched",
+    mode: "onChange",
     defaultValues: (initialValues as FieldValues) ?? undefined,
   });
 
@@ -652,7 +673,7 @@ export function useForm<Values extends FieldValues = any>(options?: {
   initialValues?: Partial<Values>;
 }): [FormInstance<Values>] {
   const rhf = useRHForm<FieldValues>({
-    mode: "onTouched",
+    mode: "onChange",
     defaultValues: (options?.initialValues as FieldValues) ?? undefined,
   });
   const instance = useMemo(
@@ -857,12 +878,7 @@ export function FormItem({
           ? [String(fieldState.error.message)]
           : [];
         const showError =
-          validateStatus === "error" ||
-          Boolean(help) ||
-          (errors.length > 0 &&
-            (fieldState.isTouched ||
-              boundForm.formState.isSubmitted ||
-              boundForm.formState.submitCount > 0));
+          validateStatus === "error" || Boolean(help) || errors.length > 0;
 
         const handleChange = (...args: unknown[]) => {
           const event = args[0];
@@ -1009,7 +1025,7 @@ function cloneChildWithProps(
   const existing = child.props as Record<string, unknown>;
   const merged: Record<string, unknown> = { ...props };
   for (const propName of Object.keys(props)) {
-    if (!propName.startsWith("on") || propName === "onBlur") continue;
+    if (!propName.startsWith("on")) continue;
     const ours = props[propName];
     const theirs = existing[propName];
     if (typeof ours === "function" && typeof theirs === "function") {

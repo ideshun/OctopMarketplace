@@ -218,7 +218,12 @@ const InputInner = forwardRef<InputRef, InputProps>(function InputInner(
           "rounded-none border-0 border-b border-input bg-transparent px-0 shadow-none dark:bg-transparent",
         !borderless &&
           "focus-within:border-[var(--border-strong)] focus-within:ring-[3px] focus-within:ring-[color-mix(in_srgb,var(--focus-accent)_18%,transparent)]",
-        statusClass(status),
+        statusClass(
+          status ??
+            (rest["aria-invalid"] === true || rest["aria-invalid"] === "true"
+              ? "error"
+              : undefined),
+        ),
         disabled && "cursor-not-allowed opacity-50",
         !addonBefore && !addonAfter && rootClassName,
         className,
@@ -238,6 +243,7 @@ const InputInner = forwardRef<InputRef, InputProps>(function InputInner(
         onChange={handleChange}
         onKeyDown={(event) => {
           if (event.key === "Enter") onPressEnter?.(event);
+          rest.onKeyDown?.(event);
         }}
         className="h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-inherit outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
         {...rest}
@@ -637,7 +643,13 @@ const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
             // gaps match. Text keeps the same left padding as other inputs.
             controls ? "py-0.5 pr-0.5 pl-3" : "px-3",
             sizeHeight[size] ?? sizeHeight.middle,
-            statusClass(status),
+            statusClass(
+              status ??
+                (rest["aria-invalid"] === true ||
+                rest["aria-invalid"] === "true"
+                  ? "error"
+                  : undefined),
+            ),
             disabled && "cursor-not-allowed opacity-50",
           )}
         >
@@ -646,6 +658,11 @@ const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
           ) : null}
           <input
             ref={ref}
+            id={rest.id}
+            name={rest.name}
+            aria-label={rest["aria-label"]}
+            aria-invalid={rest["aria-invalid"]}
+            aria-describedby={rest["aria-describedby"]}
             inputMode="decimal"
             // antd exposes the number box as a spinbutton; a bare text input
             // would be announced as an ordinary text field.
@@ -662,9 +679,10 @@ const InputNumber = forwardRef<HTMLInputElement, InputNumberProps>(
                 value === null || value === undefined ? "" : String(value),
               );
             }}
-            onBlur={() => {
+            onBlur={(event) => {
               setFocused(false);
               commit(draft);
+              rest.onBlur?.(event);
             }}
             onChange={(event) => {
               const raw = event.target.value;

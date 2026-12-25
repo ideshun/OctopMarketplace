@@ -64,7 +64,7 @@ function ReasoningTrigger({
           <span
             data-slot="trace-line"
             data-status={isStreaming ? "running" : undefined}
-            className="flex w-fit max-w-full min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
+            className="flex w-fit max-w-full min-w-0 items-center gap-1.5 text-xs leading-4 text-muted-foreground"
           >
             <span
               data-slot="trace-icon"
@@ -79,10 +79,12 @@ function ReasoningTrigger({
             </span>
             <span
               data-slot="trace-title"
-              className="min-w-0 truncate tabular-nums"
+              className="min-w-0 truncate leading-4 tabular-nums"
             >
               {isStreaming ? (
-                <Shimmer>{title ?? "Thinking"}</Shimmer>
+                <Shimmer className="block max-w-full truncate leading-4">
+                  {title ?? "Thinking"}
+                </Shimmer>
               ) : (
                 title ??
                 (duration !== undefined
@@ -106,13 +108,13 @@ function ReasoningContent({
   return (
     <CollapsiblePrimitive.Panel
       data-slot="ai-reasoning-content"
-      className="h-[var(--collapsible-panel-height)] overflow-hidden transition-[height,opacity] duration-[320ms] ease-[var(--octop-ease)] data-[ending-style]:h-0 data-[ending-style]:opacity-0 data-[starting-style]:h-0 data-[starting-style]:opacity-0 motion-reduce:transition-none"
+      className="h-[var(--collapsible-panel-height)] overflow-hidden transition-[height,opacity] duration-200 ease-out data-[ending-style]:h-0 data-[ending-style]:opacity-0 data-[starting-style]:h-0 data-[starting-style]:opacity-0 motion-reduce:transition-none"
       {...props}
     >
       <div
         data-slot="ai-reasoning-content-inner"
         className={cn(
-          "relative mb-2.5 min-w-0 pt-0.5 pb-1.5 text-[13px] leading-relaxed wrap-break-word text-muted-foreground [&_[data-slot=ai-tool]]:mt-0 [&_[data-slot=ai-tool]]:-ml-1.5 [&_[data-slot=ai-tool]]:w-[calc(100%+0.375rem)] [&_[data-slot=ai-tool]]:overflow-hidden [&_[data-slot=ai-tool]]:rounded-lg [&_[data-slot=ai-tool]]:border [&_[data-slot=ai-tool]]:border-transparent [&_[data-slot=ai-tool]]:bg-transparent [&_[data-slot=ai-tool]]:shadow-none [&_[data-slot=ai-tool][data-open]]:my-1 [&_[data-slot=ai-tool][data-open]]:border-border/80 [&_[data-slot=ai-tool][data-open]]:bg-card [&_[data-slot=ai-tool-header]]:min-h-8 [&_[data-slot=ai-tool-header]]:rounded-lg [&_[data-slot=ai-tool-header]]:border-0 [&_[data-slot=ai-tool-header]]:bg-transparent [&_[data-slot=ai-tool-header]]:px-1.5 [&_[data-slot=ai-tool-header]]:py-1.5 [&_[data-slot=ai-tool-header]]:text-[13px] [&_[data-slot=ai-tool-header]]:font-normal [&_[data-slot=ai-tool-header]]:text-muted-foreground [&_[data-slot=ai-tool-header]]:shadow-none [&_[data-slot=ai-tool-header]]:hover:bg-muted/70 [&_[data-slot=ai-tool-header]]:hover:text-foreground [&_[data-slot=ai-tool-header]_code]:font-sans [&_[data-slot=ai-tool-header]_code]:text-[13px] [&_[data-slot=ai-tool-header]_code]:text-inherit [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-header]]:rounded-b-none [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-header]]:text-foreground [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-content]]:mt-0 [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-content]]:rounded-none [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-content]]:border-0 [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-content]]:border-t [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-content]]:border-border/75",
+          "relative mb-2.5 min-w-0 pt-0.5 pb-1.5 text-[13px] leading-relaxed wrap-break-word text-muted-foreground [contain:layout_style] [&_[data-slot=ai-tool]]:mt-0 [&_[data-slot=ai-tool]]:-ml-1.5 [&_[data-slot=ai-tool]]:w-[calc(100%+0.375rem)] [&_[data-slot=ai-tool]]:overflow-hidden [&_[data-slot=ai-tool]]:rounded-lg [&_[data-slot=ai-tool]]:border [&_[data-slot=ai-tool]]:border-transparent [&_[data-slot=ai-tool]]:bg-transparent [&_[data-slot=ai-tool]]:shadow-none [&_[data-slot=ai-tool][data-open]]:my-1 [&_[data-slot=ai-tool][data-open]]:border-border/80 [&_[data-slot=ai-tool][data-open]]:bg-card [&_[data-slot=ai-tool-header]]:min-h-8 [&_[data-slot=ai-tool-header]]:rounded-lg [&_[data-slot=ai-tool-header]]:border-0 [&_[data-slot=ai-tool-header]]:bg-transparent [&_[data-slot=ai-tool-header]]:px-1.5 [&_[data-slot=ai-tool-header]]:py-1.5 [&_[data-slot=ai-tool-header]]:text-[13px] [&_[data-slot=ai-tool-header]]:font-normal [&_[data-slot=ai-tool-header]]:text-muted-foreground [&_[data-slot=ai-tool-header]]:shadow-none [&_[data-slot=ai-tool-header]]:hover:bg-muted/70 [&_[data-slot=ai-tool-header]]:hover:text-foreground [&_[data-slot=ai-tool-header]_code]:font-sans [&_[data-slot=ai-tool-header]_code]:text-[13px] [&_[data-slot=ai-tool-header]_code]:text-inherit [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-header]]:rounded-b-none [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-header]]:text-foreground [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-content-inner]]:mt-0 [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-content-inner]]:rounded-none [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-content-inner]]:border-0 [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-content-inner]]:border-t [&_[data-slot=ai-tool][data-open]_[data-slot=ai-tool-content-inner]]:border-border/75",
           className,
         )}
       >

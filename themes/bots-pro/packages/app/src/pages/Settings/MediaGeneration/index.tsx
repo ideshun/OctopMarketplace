@@ -137,8 +137,16 @@ export function buildProviderDraft(
   return {
     ...editingProvider,
     ...validated,
-    display_name: trimmedFormString(validated.display_name),
-    base_url: trimmedFormString(validated.base_url),
+    display_name: trimmedFormString(merged.display_name),
+    base_url: trimmedFormString(merged.base_url),
+    image_enabled:
+      typeof merged.image_enabled === "boolean"
+        ? merged.image_enabled
+        : editingProvider.image_enabled,
+    video_enabled:
+      typeof merged.video_enabled === "boolean"
+        ? merged.video_enabled
+        : editingProvider.video_enabled,
     image_model: trimmedFormString(merged.image_model),
     video_model: trimmedFormString(merged.video_model),
     three_d_enabled:
@@ -227,11 +235,16 @@ function providerLogo(provider: MediaProviderName): string {
 }
 
 interface ModelSelectorProps {
+  id?: string;
   value?: string;
   onChange?: (value: string) => void;
+  onBlur?: () => void;
   models: string[];
   placeholder?: string;
   customOptionLabel: (model: string) => string;
+  "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
+  "aria-label"?: string;
 }
 
 /**
@@ -239,11 +252,16 @@ interface ModelSelectorProps {
  * letting users enter and pick an arbitrary custom model ID.
  */
 function ModelSelector({
+  id,
   value,
   onChange,
+  onBlur,
   models,
   placeholder,
   customOptionLabel,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
+  "aria-label": ariaLabel,
 }: ModelSelectorProps) {
   const [search, setSearch] = useState("");
   const trimmedSearch = search.trim();
@@ -271,6 +289,7 @@ function ModelSelector({
 
   return (
     <Select
+      id={id}
       showSearch
       allowClear
       style={{ width: "100%" }}
@@ -278,12 +297,16 @@ function ModelSelector({
       options={options}
       placeholder={placeholder}
       optionFilterProp="value"
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedBy}
+      aria-label={ariaLabel}
       filterOption={(input, option) =>
         String(option?.value ?? "")
           .toLowerCase()
           .includes(input.trim().toLowerCase())
       }
       onSearch={setSearch}
+      onBlur={onBlur}
       onChange={(next) => {
         setSearch("");
         onChange?.(next ?? "");
@@ -302,7 +325,8 @@ export function MediaGenerationSettingsPanel() {
   const [config, setConfig] = useState<MediaGenerationDraft | null>(null);
   const [presets, setPresets] = useState<MediaProviderPreset[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [savingAction, setSavingAction] = useState<string | null>(null);
+  const isSaving = savingAction !== null;
   const [testing, setTesting] = useState<string | null>(null);
   const [fetchingModels, setFetchingModels] = useState(false);
   const [fetchedModels, setFetchedModels] = useState<{
@@ -343,8 +367,8 @@ export function MediaGenerationSettingsPanel() {
   );
 
   const persist = useCallback(
-    async (next: MediaGenerationDraft): Promise<boolean> => {
-      setSaving(true);
+    async (next: MediaGenerationDraft, action: string): Promise<boolean> => {
+      setSavingAction(action);
       try {
         const saved = await mediaGenerationApi.save({
           enabled: next.enabled,
@@ -362,7 +386,7 @@ export function MediaGenerationSettingsPanel() {
         );
         return false;
       } finally {
-        setSaving(false);
+        setSavingAction(null);
       }
     },
     [t],
@@ -439,16 +463,34 @@ export function MediaGenerationSettingsPanel() {
     });
   };
 
-  const providerFromForm = async (): Promise<MediaProviderDraft | null> => {
+  const providerFromForm = async (
+    fields?: Array<keyof ProviderFormValues>,
+  ): Promise<MediaProviderDraft | null> => {
     if (!editingProvider) return null;
     try {
-      const values = await form.validateFields();
+      const values = fields
+        ? await form.validateFields(fields)
+        : await form.validateFields();
       // `validateFields()` only covers mounted fields, and the model inputs
       // unmount when their tool switch is off. Read the preserved store values
       // back in so a disabled tool keeps the model it was configured with.
       const stored = form.getFieldsValue(true) as Partial<ProviderFormValues>;
       return buildProviderDraft(editingProvider, values, stored);
-    } catch {
+    } catch (err) {
+      if (
+        err &&
+        typeof err === "object" &&
+        "errorFields" in err &&
+        Array.isArray(err.errorFields) &&
+        err.errorFields.length > 0
+      ) {
+        const firstField = (
+          err.errorFields[0] as { name?: Array<string | number> }
+        ).name;
+        if (firstField?.length) {
+          form.scrollToField(firstField);
+        }
+      }
       return null;
     }
   };
@@ -469,7 +511,7 @@ export function MediaGenerationSettingsPanel() {
       config.default_video_provider,
       config.default_three_d_provider,
     );
-    if (await persist({ ...config, providers, ...routes })) {
+    if (await persist({ ...config, providers, ...routes }, "provider")) {
       setProviderModalOpen(false);
     }
   };
@@ -512,12 +554,24 @@ export function MediaGenerationSettingsPanel() {
   const handleModalTest = async (
     kind: "credentials" | "image" | "video" | "3d",
   ) => {
-    const provider = await providerFromForm();
+    const fields: Array<keyof ProviderFormValues> = [
+      "display_name",
+      "base_url",
+      "api_key",
+    ];
+    if (kind === "image") fields.push("image_model");
+    if (kind === "video") fields.push("video_model");
+    if (kind === "3d") fields.push("three_d_model");
+    const provider = await providerFromForm(fields);
     if (provider) await handleTest(provider, kind);
   };
 
   const handleFetchModels = async () => {
-    const provider = await providerFromForm();
+    const provider = await providerFromForm([
+      "display_name",
+      "base_url",
+      "api_key",
+    ]);
     if (!provider) return;
     setFetchingModels(true);
     try {
@@ -571,7 +625,7 @@ export function MediaGenerationSettingsPanel() {
       config.default_video_provider,
       config.default_three_d_provider,
     );
-    await persist({ ...config, providers, ...routes });
+    await persist({ ...config, providers, ...routes }, `toggle:${providerId}`);
   };
 
   const handleDeleteProvider = (provider: MediaProviderDraft) => {
@@ -594,7 +648,10 @@ export function MediaGenerationSettingsPanel() {
           config.default_video_provider,
           config.default_three_d_provider,
         );
-        await persist({ ...config, providers, ...routes });
+        await persist(
+          { ...config, providers, ...routes },
+          `delete:${provider.id}`,
+        );
       },
     });
   };
@@ -745,8 +802,9 @@ export function MediaGenerationSettingsPanel() {
           </Button>
           <Button
             type="primary"
-            loading={saving}
-            onClick={() => void persist(config)}
+            loading={savingAction === "routing"}
+            disabled={isSaving && savingAction !== "routing"}
+            onClick={() => void persist(config, "routing")}
           >
             {t("mediaGeneration.saveRouting")}
           </Button>
@@ -823,7 +881,10 @@ export function MediaGenerationSettingsPanel() {
                     <Switch
                       size="small"
                       checked={provider.enabled}
-                      loading={saving}
+                      loading={savingAction === `toggle:${provider.id}`}
+                      disabled={
+                        isSaving && savingAction !== `toggle:${provider.id}`
+                      }
                       onChange={(enabled) =>
                         void handleToggleProvider(provider.id, enabled)
                       }
@@ -1056,7 +1117,8 @@ export function MediaGenerationSettingsPanel() {
             </Button>
             <Button
               type="primary"
-              loading={saving}
+              loading={savingAction === "provider"}
+              disabled={isSaving && savingAction !== "provider"}
               onClick={() => void handleSaveProvider()}
             >
               {t("common.save")}
@@ -1069,7 +1131,12 @@ export function MediaGenerationSettingsPanel() {
             <Form.Item
               name="provider"
               label={t("mediaGeneration.providerType")}
-              rules={[{ required: true }]}
+              rules={[
+                {
+                  required: true,
+                  message: t("mediaGeneration.providerTypeRequired"),
+                },
+              ]}
             >
               <Select
                 options={presets.map((preset) => ({
@@ -1094,7 +1161,13 @@ export function MediaGenerationSettingsPanel() {
             <Form.Item
               name="display_name"
               label={t("mediaGeneration.displayName")}
-              rules={[{ required: true, whitespace: true }]}
+              rules={[
+                {
+                  required: true,
+                  whitespace: true,
+                  message: t("mediaGeneration.displayNameRequired"),
+                },
+              ]}
             >
               <Input />
             </Form.Item>
@@ -1163,7 +1236,13 @@ export function MediaGenerationSettingsPanel() {
                     </span>
                   }
                   style={{ marginTop: 12, marginBottom: 0 }}
-                  rules={[{ required: true, whitespace: true }]}
+                  rules={[
+                    {
+                      required: true,
+                      whitespace: true,
+                      message: t("mediaGeneration.imageModelRequired"),
+                    },
+                  ]}
                 >
                   <ModelSelector
                     models={modalImageModels}
@@ -1195,7 +1274,13 @@ export function MediaGenerationSettingsPanel() {
                     </span>
                   }
                   style={{ marginTop: 12, marginBottom: 0 }}
-                  rules={[{ required: true, whitespace: true }]}
+                  rules={[
+                    {
+                      required: true,
+                      whitespace: true,
+                      message: t("mediaGeneration.videoModelRequired"),
+                    },
+                  ]}
                 >
                   <ModelSelector
                     models={modalVideoModels}
@@ -1234,7 +1319,13 @@ export function MediaGenerationSettingsPanel() {
                       </span>
                     }
                     style={{ marginTop: 12, marginBottom: 0 }}
-                    rules={[{ required: true, whitespace: true }]}
+                    rules={[
+                      {
+                        required: true,
+                        whitespace: true,
+                        message: t("mediaGeneration.threeDModelRequired"),
+                      },
+                    ]}
                   >
                     <ModelSelector
                       models={modalThreeDModels}

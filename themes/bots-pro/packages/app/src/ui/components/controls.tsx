@@ -962,7 +962,10 @@ export function DatePicker({
           "flex w-full cursor-pointer items-center gap-2 rounded-md border border-input bg-transparent px-3 shadow-xs transition-[color,box-shadow] dark:bg-input/30 dark:hover:bg-input/50",
           size === "small" ? "h-8 text-xs" : size === "large" ? "h-10" : "h-9",
           open && "border-ring ring-[3px] ring-ring/50",
-          status === "error" && "border-destructive",
+          (status === "error" ||
+            rest["aria-invalid"] === true ||
+            rest["aria-invalid"] === "true") &&
+            "border-destructive",
           disabled && "cursor-not-allowed opacity-50",
         )}
       >
@@ -1083,9 +1086,14 @@ function RangePicker({
       className={cn(
         "flex w-full items-center gap-1.5 rounded-md border bg-transparent px-3 shadow-xs transition-[color,box-shadow] dark:bg-input/30",
         height,
-        status === "error" && "border-destructive",
+        (status === "error" ||
+          rest["aria-invalid"] === true ||
+          rest["aria-invalid"] === "true") &&
+          "border-destructive",
         status === "warning" && "border-warning",
         !status &&
+          rest["aria-invalid"] !== true &&
+          rest["aria-invalid"] !== "true" &&
           "border-input focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
         disabled && "cursor-not-allowed opacity-50",
         className,

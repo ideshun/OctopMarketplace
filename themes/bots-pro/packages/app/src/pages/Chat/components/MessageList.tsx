@@ -884,7 +884,7 @@ export default function MessageList(props: MessageListProps) {
     () => (
       <>
         {showGenerating && (
-          <div className="box-border flex min-h-9 w-full min-w-0 max-w-full items-center overflow-hidden px-1 pt-1 pb-2 [&>*]:box-border [&>*]:w-full [&>*]:min-w-0 [&>*]:max-w-full [&>*]:flex-auto">
+          <div className="box-border flex w-full min-w-0 max-w-full items-center overflow-hidden px-0 pt-0 pb-1 [&>*]:box-border [&>*]:w-full [&>*]:min-w-0 [&>*]:max-w-full [&>*]:flex-auto">
             <GeneratingIndicator
               startedAt={thinkingStartedAt}
               showElapsed={isAwaitingAssistantReply}

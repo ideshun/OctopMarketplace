@@ -57,7 +57,7 @@ export function ConversationModeMenu({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="flex w-[280px] max-w-[min(320px,calc(100vw-48px))] min-w-[260px] flex-col gap-0.5 p-1.5 group-[]/flyout:w-full group-[]/flyout:min-w-0 group-[]/flyout:p-0">
+    <div className="flex w-[280px] max-w-[min(320px,calc(100vw-48px))] min-w-[260px] flex-col gap-0.5 p-1.5 in-[.chat-plus-flyout-panel]:w-full in-[.chat-plus-flyout-panel]:min-w-0 in-[.chat-plus-flyout-panel]:p-0">
       {MODE_OPTIONS.map(({ mode, Icon, hintKey }) => {
         const active = conversationMode === mode;
         return (

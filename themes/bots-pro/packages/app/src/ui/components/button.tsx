@@ -175,7 +175,12 @@ const ButtonBase = forwardRef<
     <>
       {isLoading ? (
         <span role="img" aria-label="loading" className="inline-flex">
-          <LoadingIcon className={size === "small" ? "size-3.5" : "size-4"} />
+          <LoadingIcon
+            className={cn(
+              "animate-spin motion-reduce:animate-none",
+              size === "small" ? "size-3.5" : "size-4",
+            )}
+          />
         </span>
       ) : icon && iconPosition === "start" ? (
         <span className="inline-flex items-center">{icon}</span>

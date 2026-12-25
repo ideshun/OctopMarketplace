@@ -68,7 +68,10 @@ export function ChannelCard({
     if (testLoading) {
       return (
         <OctopCardState>
-          <Loader2 size={12} />
+          <Loader2
+            size={12}
+            className="animate-spin motion-reduce:animate-none"
+          />
           {t("channels.checking")}
         </OctopCardState>
       );

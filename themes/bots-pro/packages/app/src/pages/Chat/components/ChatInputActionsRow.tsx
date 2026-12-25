@@ -594,7 +594,7 @@ export default function ChatInputActionsRow({
   };
 
   const reasoningMenu = reasoningModelCapability ? (
-    <div className="max-h-[280px] w-[220px] min-w-[8rem] overflow-y-auto p-1 group-[]/flyout:max-h-none group-[]/flyout:w-full group-[]/flyout:min-w-0 group-[]/flyout:overflow-auto">
+    <div className="max-h-[280px] w-[220px] min-w-[8rem] overflow-y-auto p-1 in-[.chat-plus-flyout-panel]:max-h-none in-[.chat-plus-flyout-panel]:w-full in-[.chat-plus-flyout-panel]:min-w-0 in-[.chat-plus-flyout-panel]:overflow-auto">
       <div className="flex min-h-[34px] items-center gap-1 overflow-hidden px-2 py-1.5 text-sm font-semibold text-foreground [&_span]:overflow-hidden [&_span]:text-ellipsis [&_span]:whitespace-nowrap">
         <button
           type="button"
@@ -672,10 +672,10 @@ export default function ChatInputActionsRow({
   ) : null;
 
   const modelMenu = (
-    <div className="flex max-w-[min(620px,calc(100vw-32px))] items-stretch p-1 group-[]/flyout:box-border group-[]/flyout:flex-col group-[]/flyout:min-w-[8rem] group-[]/flyout:max-w-[min(380px,calc(100vw-48px))] group-[]/flyout:p-0">
+    <div className="flex max-w-[min(620px,calc(100vw-32px))] items-stretch p-1 in-[.chat-plus-flyout-panel]:box-border in-[.chat-plus-flyout-panel]:flex-col in-[.chat-plus-flyout-panel]:min-w-[8rem] in-[.chat-plus-flyout-panel]:max-w-[min(380px,calc(100vw-48px))] in-[.chat-plus-flyout-panel]:p-0">
       {!reasoningMenu && (
-        <div className="flex min-w-[8rem] max-w-[min(380px,calc(100vw-32px))] flex-col group-[]/flyout:min-h-0 group-[]/flyout:min-w-0 group-[]/flyout:max-w-none">
-          <div className="group/search relative mx-1.5 mt-1.5 mb-0.5 group-[]/flyout:shrink-0">
+        <div className="flex min-w-[8rem] max-w-[min(380px,calc(100vw-32px))] flex-col in-[.chat-plus-flyout-panel]:min-h-0 in-[.chat-plus-flyout-panel]:min-w-0 in-[.chat-plus-flyout-panel]:max-w-none">
+          <div className="group/search relative mx-1.5 mt-1.5 mb-0.5 in-[.chat-plus-flyout-panel]:shrink-0">
             <input
               type="search"
               className="box-border h-8 w-full rounded-lg border border-input bg-popover pr-2.5 pl-[30px] text-[13px] leading-[1.4] text-foreground transition-[border-color,box-shadow] duration-150 outline-none placeholder:text-muted-foreground hover:not-focus:border-[var(--border-strong)] focus:border-primary/40 focus:ring-2 focus:ring-primary/12"
@@ -689,7 +689,7 @@ export default function ChatInputActionsRow({
               aria-hidden
             />
           </div>
-          <div className="flex max-h-[280px] min-w-[8rem] max-w-[min(380px,calc(100vw-32px))] flex-col gap-0.5 overflow-y-auto pt-1.5 pb-0.5 group-[]/flyout:min-h-0 group-[]/flyout:min-w-0 group-[]/flyout:max-w-none group-[]/flyout:max-h-none group-[]/flyout:flex-1">
+          <div className="flex max-h-[280px] min-w-[8rem] max-w-[min(380px,calc(100vw-32px))] flex-col gap-0.5 overflow-y-auto pt-1.5 pb-0.5 in-[.chat-plus-flyout-panel]:min-h-0 in-[.chat-plus-flyout-panel]:min-w-0 in-[.chat-plus-flyout-panel]:max-w-none in-[.chat-plus-flyout-panel]:max-h-none in-[.chat-plus-flyout-panel]:flex-1">
             {showAutoModel ? (
               <button
                 type="button"
@@ -754,7 +754,7 @@ export default function ChatInputActionsRow({
                     >
                       <span
                         className={cn(
-                          "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-medium text-foreground group-[]/flyout:[word-break:normal]",
+                          "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-medium text-foreground in-[.chat-plus-flyout-panel]:[word-break:normal]",
                           active && "text-primary",
                         )}
                       >
@@ -811,11 +811,11 @@ export default function ChatInputActionsRow({
               </div>
             ) : null}
           </div>
-          <div className="my-1 h-px w-full bg-[var(--border)] group-[]/flyout:shrink-0" />
+          <div className="my-1 h-px w-full bg-[var(--border)] in-[.chat-plus-flyout-panel]:shrink-0" />
           <button
             type="button"
             className={cn(
-              "flex w-full cursor-pointer select-none items-center justify-center gap-1.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring group-[]/flyout:shrink-0",
+              "flex w-full cursor-pointer select-none items-center justify-center gap-1.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-sm text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring in-[.chat-plus-flyout-panel]:shrink-0",
               remoteManaged &&
                 "cursor-default text-muted-foreground hover:bg-transparent hover:text-muted-foreground",
             )}

@@ -1436,7 +1436,11 @@ export function ProviderConfigModal({
                 </div>
               ) : loadingOllama ? (
                 <div style={{ padding: "8px 0", fontSize: 12 }}>
-                  <Loader2 size={12} style={{ marginRight: 6 }} />
+                  <Loader2
+                    size={12}
+                    className="inline-block animate-spin motion-reduce:animate-none"
+                    style={{ marginRight: 6 }}
+                  />
                   {t("models.loading")}
                 </div>
               ) : (
@@ -1495,7 +1499,10 @@ export function ProviderConfigModal({
                         borderBottom: "1px solid var(--border)",
                       }}
                     >
-                      <Loader2 size={12} />
+                      <Loader2
+                        size={12}
+                        className="animate-spin motion-reduce:animate-none"
+                      />
                       <span style={{ fontSize: 13, flex: 1 }}>
                         {t("models.localDownloading", { repo: task.name })}
                       </span>

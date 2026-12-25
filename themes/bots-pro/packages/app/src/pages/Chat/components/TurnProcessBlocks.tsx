@@ -113,7 +113,9 @@ export function TurnProcessBlocks({
             <div
               className={cn(
                 "col-start-1 flex h-[var(--chat-process-avatar-size,24px)] min-w-0 items-center justify-center self-start justify-self-center [&_button]:pt-0",
-                isDecisionOnlyRow && "mt-[3px]",
+                isDecisionOnlyRow
+                  ? "mt-[3px]"
+                  : "sticky top-0 z-10 bg-background",
               )}
             >
               <ExpertMessageAvatar

@@ -47,7 +47,7 @@ export default function SearchablePickerPanel<T>({
 }: SearchablePickerPanelProps<T>) {
   const { query, setQuery, filtered } = useFilteredList(items, filterFn);
   const panelClass = cn(
-    "flex flex-col p-1 group-[]/flyout:p-0",
+    "flex flex-col p-1 in-[.chat-plus-flyout-panel]:p-0",
     width === "compact"
       ? "w-[240px] max-w-[min(240px,calc(100vw-32px))]"
       : width === "narrow"

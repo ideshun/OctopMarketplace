@@ -19,6 +19,7 @@ import {
   Cloudy,
   Command,
   Cpu,
+  Github,
   GraduationCap,
   HardDrive,
   Link2,
@@ -53,6 +54,8 @@ import { isDesktopShell } from "../../utils/desktopBridge";
 import { applyGuestLocale } from "../../utils/locale";
 import { ProfileAvatar } from "../../pages/Admin/Users/ProfileAvatar";
 import { useBotsWorkspace } from "../shell/BotsWorkspaceContext";
+
+const GITHUB_URL = "https://github.com/TencentCloud/Octop";
 
 interface MenuEntry {
   key: string;
@@ -415,6 +418,25 @@ export default function BotsSidebarFooter() {
             {isDark
               ? t("botsTheme.quickBar.lightMode", "切换到浅色模式")
               : t("botsTheme.quickBar.darkMode", "切换到暗色模式")}
+          </TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-all hover:bg-background hover:text-foreground hover:shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                aria-label={t("account.projectUrl", "GitHub")}
+              >
+                <Github size={15} strokeWidth={1.8} />
+              </a>
+            }
+          />
+          <TooltipContent side="top">
+            {t("account.projectUrl", "GitHub")}
           </TooltipContent>
         </Tooltip>
       </div>
