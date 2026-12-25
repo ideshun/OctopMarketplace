@@ -70,7 +70,8 @@ export default function ContextChip({
 }: ContextChipProps) {
   return (
     <div
-      title={compact ? label : undefined}
+      title={compact && !iconOnly ? label : undefined}
+      aria-label={iconOnly ? label : undefined}
       className={cn(
         "octop-chip-in relative inline-flex h-[26px] max-w-[200px] shrink-0 items-center gap-[5px] rounded-full border border-transparent py-0 pr-6 pl-1.5 transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]",
         VARIANT_BOX_CLASS[variant],

@@ -24,7 +24,7 @@ import {
 } from "./ConnectorPickerPopover";
 import { cn } from "@octop/ui";
 import ContextChip, { type ContextChipVariant } from "./ContextChip";
-import { Popover } from "@/ui";
+import { Popover, Tooltip } from "@/ui";
 import { skillChipIcon } from "../utils/skillChipIcon";
 import { useCompactChatColumn } from "../hooks/useCompactChatColumn";
 import {
@@ -170,22 +170,39 @@ function useComposerTagItems(
 function ComposerTagChips({
   tags,
   iconOnlyModels = false,
+  className,
 }: {
   tags: ComposerTagItem[];
   iconOnlyModels?: boolean;
+  className?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1">
-      {tags.map((tag) => (
-        <ContextChip
-          key={tag.key}
-          variant={tag.variant}
-          icon={tag.icon}
-          label={tag.label}
-          compact
-          iconOnly={iconOnlyModels && tag.variant === "model"}
-        />
-      ))}
+    <div className={cn("flex flex-wrap items-center gap-1", className)}>
+      {tags.map((tag) => {
+        const isIconOnly = iconOnlyModels && tag.variant === "model";
+        const chip = (
+          <ContextChip
+            variant={tag.variant}
+            icon={tag.icon}
+            label={tag.label}
+            compact
+            iconOnly={isIconOnly}
+          />
+        );
+        return isIconOnly ? (
+          <Tooltip key={tag.key} title={tag.label}>
+            {chip}
+          </Tooltip>
+        ) : (
+          <ContextChip
+            key={tag.key}
+            variant={tag.variant}
+            icon={tag.icon}
+            label={tag.label}
+            compact
+          />
+        );
+      })}
     </div>
   );
 }
@@ -394,8 +411,8 @@ export function TurnComposerTags() {
         onOpenChange={setOpen}
         overlayPadding="none"
         content={
-          <div className="flex max-w-[300px] flex-wrap gap-1.5 p-2.5">
-            <ComposerTagChips tags={tags} />
+          <div className="max-w-[380px] p-2">
+            <ComposerTagChips tags={contextTags} className="gap-1.5" />
           </div>
         }
       >

@@ -25,6 +25,9 @@ interface ChatDockPanelsProps {
   addTab?: ChatDockAddTabHandlers;
   hideLayoutMenu?: boolean;
   plainHeader?: boolean;
+  hideHeader?: boolean;
+  hideClose?: boolean;
+  onPlainBack?: () => void;
 }
 
 /**
@@ -59,6 +62,9 @@ export default function ChatDockPanels({
   addTab,
   hideLayoutMenu = false,
   plainHeader = false,
+  hideHeader = false,
+  hideClose = false,
+  onPlainBack,
 }: ChatDockPanelsProps) {
   const keepAlive = openTabs.length > 0;
   const visible = dockOpen && keepAlive;
@@ -91,6 +97,9 @@ export default function ChatDockPanels({
       addTab={addTab}
       hideLayoutMenu={hideLayoutMenu}
       plainHeader={plainHeader}
+      hideHeader={hideHeader}
+      hideClose={hideClose}
+      onPlainBack={onPlainBack}
     />
   );
 

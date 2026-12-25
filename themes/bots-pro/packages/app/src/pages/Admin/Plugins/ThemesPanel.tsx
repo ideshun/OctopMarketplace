@@ -16,6 +16,7 @@ import {
 } from "../../../api/modules/themes";
 import { apiErrorMessage } from "../../../utils/apiError";
 import { TabPanelHeader } from "../../Settings/AdvancedSettings/TabPanelHeader";
+import { bustServiceWorkerAndReload } from "../../../utils/reloadOnStaleChunk";
 
 function ThemeCard({
   theme,
@@ -190,21 +191,7 @@ export default function ThemesPanel() {
         content: t("adminThemes.appliedHint", { name: theme.name || theme.id }),
         okText: t("adminThemes.reload"),
         cancelText: t("adminThemes.later"),
-        onOk: async () => {
-          try {
-            if ("serviceWorker" in navigator) {
-              const regs = await navigator.serviceWorker.getRegistrations();
-              await Promise.all(regs.map((reg) => reg.unregister()));
-            }
-            if ("caches" in window) {
-              const keys = await caches.keys();
-              await Promise.all(keys.map((key) => caches.delete(key)));
-            }
-          } catch {
-            // Best-effort cache cleanup before reload.
-          }
-          window.location.reload();
-        },
+        onOk: () => bustServiceWorkerAndReload(),
       });
     } catch (err) {
       message.error(apiErrorMessage(err, t("adminThemes.applyFailed"), t));

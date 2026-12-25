@@ -33,6 +33,7 @@ import {
   useBotsWorkspace,
   type InspectorPanelId,
 } from "../shell/BotsWorkspaceContext";
+import type { DockTab } from "../../pages/Chat/hooks/useChatDockPanel";
 import ChatDockPanels from "../../pages/Chat/components/ChatDockPanels";
 import { beginPointerDragSession } from "../../hooks/usePointerDragSession";
 import ExpertInfoPanel from "./ExpertInfoPanel";
@@ -176,8 +177,14 @@ function CompactPanelTabStrip({
   };
 
   return (
-    <div className="flex h-[44px] w-full min-w-0 shrink-0 items-center border-b border-border/60 bg-sidebar/70">
-      <div className="relative flex h-full min-w-0 flex-1 items-center">
+    <div
+      className="flex w-full min-w-0 shrink-0 items-center border-b border-border/60 bg-sidebar/80"
+      style={{
+        paddingTop: "env(safe-area-inset-top, 0px)",
+        minHeight: "calc(44px + env(safe-area-inset-top, 0px))",
+      }}
+    >
+      <div className="relative flex h-[44px] min-w-0 flex-1 items-center">
         {canScrollLeft && (
           <div className="absolute inset-y-0 left-0 z-10 flex items-center bg-gradient-to-r from-sidebar via-sidebar/95 to-transparent pr-4 pl-1.5">
             <button
@@ -256,7 +263,7 @@ function CompactPanelTabStrip({
         )}
       </div>
 
-      <div className="flex h-full shrink-0 items-center border-l border-border/60 px-1.5">
+      <div className="flex h-[44px] shrink-0 items-center border-l border-border/60 px-1.5">
         <Button
           type="button"
           variant="ghost"
@@ -299,9 +306,113 @@ export default function BotsInspectorSlot() {
 
   const meta = PANEL_META[activeInspectorPanel];
   const isDockPanel = DOCK_BACKED_PANELS.has(activeInspectorPanel);
+  const resolvedAgentId = chatStage?.resolvedAgentId ?? null;
+  const sharedExpertViewer = chatStage?.sharedExpertViewer ?? false;
+  const agentChatReady = chatStage?.agentChatReady ?? false;
+  const canTerminal = chatStage?.canTerminal ?? false;
+  const trajectoryEnabled = chatStage?.trajectoryEnabled ?? false;
+  const openDockPanel = chatStage?.openDockPanel;
+
   const dockProps = chatStage?.dockProps ?? null;
   const hasKeepAliveDock = Boolean(dockProps && dockProps.openTabs.length > 0);
-  const showDockNow = inspectorOpen && isDockPanel && hasKeepAliveDock;
+  const activeDockTab =
+    dockProps?.openTabs.find((tab) => tab.id === dockProps.activeTabId) ??
+    dockProps?.openTabs[0] ??
+    null;
+  const isDockSubDocument = Boolean(
+    activeDockTab &&
+      (activeDockTab.kind === "file" ||
+        activeDockTab.kind === "turnDiff" ||
+        activeDockTab.kind === "knowledge" ||
+        activeDockTab.kind === "toolUi" ||
+        activeDockTab.kind === "gitHistory"),
+  );
+
+  const isActiveDockPanelAvailable = (() => {
+    switch (activeInspectorPanel) {
+      case "artifacts":
+        return !sharedExpertViewer;
+      case "workspace":
+      case "git":
+        return !sharedExpertViewer && agentChatReady;
+      case "terminal":
+        return canTerminal;
+      case "trajectory":
+        return trajectoryEnabled && agentChatReady;
+      case "browser":
+        return true;
+      default:
+        return false;
+    }
+  })();
+
+  const expectedDockKind: DockTab["kind"] | null =
+    activeInspectorPanel === "artifacts"
+      ? "files"
+      : activeInspectorPanel === "workspace"
+      ? "workspace"
+      : activeInspectorPanel === "git"
+      ? "git"
+      : activeInspectorPanel === "terminal"
+      ? "terminal"
+      : activeInspectorPanel === "trajectory"
+      ? "trajectory"
+      : null;
+
+  const hasMatchingDockTab = Boolean(
+    dockProps &&
+      dockProps.agentId === (resolvedAgentId ?? "") &&
+      (isDockSubDocument ||
+        (expectedDockKind !== null &&
+          dockProps.openTabs.some((tab) => tab.kind === expectedDockKind))),
+  );
+
+  // useChatDockPanel clears openTabs whenever resolvedAgentId switches between
+  // experts (e.g. Q 宝 without trajectory -> 德顺 with trajectory). Re-open the
+  // active dock-backed inspector panel automatically once the new expert supports it.
+  const lastAutoSyncedKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      !inspectorOpen ||
+      !isDockPanel ||
+      !expectedDockKind ||
+      !resolvedAgentId ||
+      !openDockPanel ||
+      !isActiveDockPanelAvailable
+    ) {
+      lastAutoSyncedKeyRef.current = null;
+      return;
+    }
+    if (hasMatchingDockTab) {
+      lastAutoSyncedKeyRef.current = null;
+      return;
+    }
+    if (dockProps?.agentId !== resolvedAgentId) {
+      return;
+    }
+    const syncKey = `${resolvedAgentId}:${activeInspectorPanel}`;
+    if (lastAutoSyncedKeyRef.current === syncKey) {
+      return;
+    }
+    lastAutoSyncedKeyRef.current = syncKey;
+    openDockPanel(activeInspectorPanel);
+  }, [
+    activeInspectorPanel,
+    dockProps?.agentId,
+    expectedDockKind,
+    hasMatchingDockTab,
+    inspectorOpen,
+    isActiveDockPanelAvailable,
+    isDockPanel,
+    openDockPanel,
+    resolvedAgentId,
+  ]);
+
+  const showDockNow =
+    inspectorOpen &&
+    isDockPanel &&
+    (isDockSubDocument || isActiveDockPanelAvailable) &&
+    hasKeepAliveDock;
 
   const handleResizeStart = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -313,8 +424,8 @@ export default function BotsInspectorSlot() {
     const startWidth = inspectorWidth;
     const viewportMax = !isCompactDesktop
       ? Math.max(
-          300,
-          window.innerWidth - 480 - 40 - (!sidebarCollapsed ? sidebarWidth : 0),
+          320,
+          window.innerWidth - 480 - 44 - (!sidebarCollapsed ? sidebarWidth : 0),
         )
       : 520;
     const maxAllowed = Math.min(520, viewportMax);
@@ -331,7 +442,7 @@ export default function BotsInspectorSlot() {
         const delta = startX - clientX;
         latestWidth = Math.min(
           maxAllowed,
-          Math.max(300, Math.round(startWidth + delta)),
+          Math.max(320, Math.round(startWidth + delta)),
         );
         if (!rafId && shellEl) {
           rafId = window.requestAnimationFrame(() => {
@@ -354,12 +465,6 @@ export default function BotsInspectorSlot() {
     });
   };
 
-  const sharedExpertViewer = chatStage?.sharedExpertViewer ?? false;
-  const agentChatReady = chatStage?.agentChatReady ?? false;
-  const canTerminal = chatStage?.canTerminal ?? false;
-  const trajectoryEnabled = chatStage?.trajectoryEnabled ?? false;
-  const activeThreadId = chatStage?.activeThreadId ?? null;
-
   const compactPanelTabs: Array<{
     id: InspectorPanelId;
     disabled?: boolean;
@@ -381,7 +486,7 @@ export default function BotsInspectorSlot() {
       ? [
           {
             id: "trajectory" as const,
-            disabled: !agentChatReady || !activeThreadId,
+            disabled: !agentChatReady,
           },
         ]
       : []),
@@ -464,6 +569,9 @@ export default function BotsInspectorSlot() {
             addTab={undefined}
             hideLayoutMenu
             plainHeader
+            hideHeader={isCompactDesktop && !isDockSubDocument}
+            hideClose={isCompactDesktop}
+            onPlainBack={() => openInspectorPanel(activeInspectorPanel)}
             isMobile={false}
             dockOpen={showDockNow}
             dockMode="right"
@@ -482,14 +590,24 @@ export default function BotsInspectorSlot() {
             activeInspectorPanel === "channels") && (
             <CapabilitiesQuickPanels kind={activeInspectorPanel} />
           )}
-          {isDockPanel && !hasKeepAliveDock && (
+          {isDockPanel && (
             <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-xs text-muted-foreground">
               <span className="opacity-40">{meta.icon}</span>
               <p className="m-0">
-                {t(
-                  "botsTheme.inspector.panelEmpty",
-                  "正在准备面板或当前无内容",
-                )}
+                {activeInspectorPanel === "trajectory" && !trajectoryEnabled
+                  ? t(
+                      "botsTheme.inspector.trajectoryDisabled",
+                      "当前专家未开启运行轨迹",
+                    )
+                  : !agentChatReady &&
+                    (activeInspectorPanel === "trajectory" ||
+                      activeInspectorPanel === "workspace" ||
+                      activeInspectorPanel === "git")
+                  ? t("workspace.requiresRunning", "专家运行中才可查看")
+                  : t(
+                      "botsTheme.inspector.panelEmpty",
+                      "正在准备面板或当前无内容",
+                    )}
               </p>
             </div>
           )}
@@ -505,12 +623,17 @@ export default function BotsInspectorSlot() {
         <SheetContent
           side="right"
           showClose={false}
-          className="w-[min(420px,92vw)] max-w-none p-0 sm:max-w-none"
+          className="w-[min(420px,94vw)] max-w-none p-0 sm:max-w-none"
         >
           <SheetHeader className="sr-only">
             <SheetTitle>{t(meta.titleKey, meta.defaultTitle)}</SheetTitle>
           </SheetHeader>
-          {innerContent}
+          <div
+            data-slot="bots-inspector-drawer"
+            className="flex h-full min-h-0 w-full flex-col"
+          >
+            {innerContent}
+          </div>
         </SheetContent>
       </Sheet>
     );
@@ -523,7 +646,7 @@ export default function BotsInspectorSlot() {
         "relative h-full shrink-0 bg-card",
         !inspectorOpen && "hidden",
       )}
-      style={{ width: "var(--bots-inspector-w, 340px)" }}
+      style={{ width: "var(--bots-inspector-w, 344px)" }}
     >
       {/* Divider drawn inside the inspector edge so it never overlaps the chat scrollbar. */}
       <div

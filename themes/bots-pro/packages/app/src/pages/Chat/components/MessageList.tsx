@@ -196,7 +196,7 @@ function renderMessageGroup(
             lookups={ctx.composerLookups}
           >
             <AssistantTurnView
-              messages={[msg]}
+              messages={group.messages}
               agentId={ctx.agentId}
               isTurnInProgress={isTurnInProgress}
               afterLatestUser={afterLatestUser}

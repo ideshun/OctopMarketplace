@@ -53,6 +53,18 @@ if (typeof window !== "undefined") {
     console.error("[UnhandledRejection]", reason);
   });
 
+  // Standalone Octop themes must not keep a site-wide Service Worker active;
+  // evict any residual default-dashboard worker so it never intercepts plugin
+  // app iframe navigations or serves stale cached HTML shells.
+  if ("serviceWorker" in navigator) {
+    void navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+      .catch(() => {
+        /* ignore */
+      });
+  }
+
   // Native window buttons are drawn by the OS, so paint them in the stored
   // theme before React mounts (an effect would be one frame too late).
   bootNativeWindowChrome();

@@ -672,9 +672,9 @@ export default function ChatInputActionsRow({
   ) : null;
 
   const modelMenu = (
-    <div className="flex max-w-[min(620px,calc(100vw-32px))] items-stretch p-1 group-[]/flyout:box-border group-[]/flyout:flex-col group-[]/flyout:min-w-[8rem] group-[]/flyout:max-w-[min(336px,calc(100vw-48px))] group-[]/flyout:p-0">
+    <div className="flex max-w-[min(620px,calc(100vw-32px))] items-stretch p-1 group-[]/flyout:box-border group-[]/flyout:flex-col group-[]/flyout:min-w-[8rem] group-[]/flyout:max-w-[min(380px,calc(100vw-48px))] group-[]/flyout:p-0">
       {!reasoningMenu && (
-        <div className="flex min-w-[8rem] max-w-[min(336px,calc(100vw-32px))] flex-col group-[]/flyout:min-h-0 group-[]/flyout:min-w-0 group-[]/flyout:max-w-none">
+        <div className="flex min-w-[8rem] max-w-[min(380px,calc(100vw-32px))] flex-col group-[]/flyout:min-h-0 group-[]/flyout:min-w-0 group-[]/flyout:max-w-none">
           <div className="group/search relative mx-1.5 mt-1.5 mb-0.5 group-[]/flyout:shrink-0">
             <input
               type="search"
@@ -689,12 +689,12 @@ export default function ChatInputActionsRow({
               aria-hidden
             />
           </div>
-          <div className="flex max-h-[280px] min-w-[8rem] max-w-[min(336px,calc(100vw-32px))] flex-col gap-0.5 overflow-y-auto pt-1.5 pb-0.5 group-[]/flyout:min-h-0 group-[]/flyout:min-w-0 group-[]/flyout:max-w-none group-[]/flyout:max-h-none group-[]/flyout:flex-1">
+          <div className="flex max-h-[280px] min-w-[8rem] max-w-[min(380px,calc(100vw-32px))] flex-col gap-0.5 overflow-y-auto pt-1.5 pb-0.5 group-[]/flyout:min-h-0 group-[]/flyout:min-w-0 group-[]/flyout:max-w-none group-[]/flyout:max-h-none group-[]/flyout:flex-1">
             {showAutoModel ? (
               <button
                 type="button"
                 className={cn(
-                  "relative flex w-full cursor-pointer select-none flex-col items-start gap-0.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+                  "relative flex w-full cursor-pointer select-none items-center gap-2 rounded-lg border-0 bg-transparent px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                   !selectedModel &&
                     "bg-[color-mix(in_srgb,var(--primary)_8%,transparent)] text-primary hover:bg-[color-mix(in_srgb,var(--primary)_12%,transparent)]",
                 )}
@@ -703,18 +703,19 @@ export default function ChatInputActionsRow({
                   closePlusMenu();
                 }}
               >
-                <span className="flex items-center gap-2">
-                  <Route size={16} aria-hidden />
-                  <span
-                    className={cn(
-                      "min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap font-medium text-foreground group-[]/flyout:[word-break:normal]",
-                      !selectedModel && "text-primary",
-                    )}
-                  >
-                    {autoLabel}
-                  </span>
+                <Route size={16} className="shrink-0" aria-hidden />
+                <span
+                  className={cn(
+                    "shrink-0 whitespace-nowrap font-medium text-foreground",
+                    !selectedModel && "text-primary",
+                  )}
+                >
+                  {autoLabel}
                 </span>
-                <span className="pl-6 text-[11px] text-muted-foreground">
+                <span
+                  className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
+                  title={autoHint}
+                >
                   {autoHint}
                 </span>
               </button>
@@ -1632,7 +1633,7 @@ export default function ChatInputActionsRow({
                   </button>
                 ) : (
                   <button
-                    className="chat-secondary-btn inline-flex h-7 max-w-[220px] cursor-pointer items-center gap-1.5 rounded-md border border-border/60 bg-muted/45 px-2 text-xs font-medium text-foreground/85 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[var(--octop-ease)] outline-none hover:border-border hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-[var(--focus-accent)] focus-visible:outline-offset-2"
+                    className="chat-secondary-btn inline-flex h-7 max-w-[260px] cursor-pointer items-center gap-1.5 rounded-md border border-border/60 bg-muted/45 px-2 text-xs font-medium text-foreground/85 transition-[color,background-color,border-color,box-shadow] duration-150 ease-[var(--octop-ease)] outline-none hover:border-border hover:bg-muted hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-[var(--focus-accent)] focus-visible:outline-offset-2"
                     type="button"
                     disabled={lockThreadSettings}
                     title={lockThreadSettings ? settingsLockedHint : undefined}

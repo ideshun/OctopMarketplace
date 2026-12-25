@@ -74,6 +74,7 @@ export interface BotsChatStageBridge {
   activeAgent: OctopAgent | null;
   activeThreadId: string | null;
   sessions: Session[];
+  sessionsLoading?: boolean;
   agentChatReady: boolean;
   sharedExpertViewer: boolean;
   canTerminal: boolean;
@@ -117,7 +118,10 @@ export interface BotsWorkspaceContextValue {
   inspectorOpen: boolean;
   setInspectorOpen: (open: boolean) => void;
   activeInspectorPanel: InspectorPanelId;
-  openInspectorPanel: (panel: InspectorPanelId) => void;
+  openInspectorPanel: (
+    panel: InspectorPanelId,
+    opts?: { syncDock?: boolean },
+  ) => void;
   toggleInspectorPanel: (panel: InspectorPanelId) => void;
   inspectorWidth: number;
   setInspectorWidth: (width: number, persist?: boolean) => void;

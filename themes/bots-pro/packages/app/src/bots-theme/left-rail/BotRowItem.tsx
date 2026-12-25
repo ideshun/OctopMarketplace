@@ -52,6 +52,7 @@ import { formatBotLastActive } from "./formatBotLastActive";
 interface ThreadItemProps {
   session: Session;
   isActive: boolean;
+  isMobile?: boolean;
   workStatus: SessionWorkStatus;
   onSelect: () => void;
   onRename: (id: string, name: string) => void;
@@ -66,6 +67,7 @@ interface ThreadItemProps {
 const BotThreadRow = memo(function BotThreadRow({
   session,
   isActive,
+  isMobile = false,
   workStatus,
   onSelect,
   onRename,
@@ -115,7 +117,7 @@ const BotThreadRow = memo(function BotThreadRow({
         "group/thread relative flex h-7 cursor-pointer items-center gap-1.5 rounded-md pr-1 pl-2 text-[13px] transition-colors",
         isActive
           ? "bg-sidebar-accent font-medium text-foreground"
-          : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
+          : "text-muted-foreground hover:bg-sidebar-accent/55 hover:text-foreground",
       )}
     >
       {workStatus !== "idle" && (
@@ -148,12 +150,15 @@ const BotThreadRow = memo(function BotThreadRow({
       )}
 
       {!editing && (
-        <div className="relative flex size-5 shrink-0 items-center justify-center">
+        <div className="relative flex size-6 shrink-0 items-center justify-center">
           {session.pinned && (
             <Pin
               size={11}
               strokeWidth={1.8}
-              className="pointer-events-none text-muted-foreground/70 transition-opacity group-hover/thread:opacity-0 group-focus-within/thread:opacity-0"
+              className={cn(
+                "pointer-events-none rotate-[-60deg] text-muted-foreground/70 transition-opacity group-hover/thread:opacity-0 group-focus-within/thread:opacity-0",
+                isMobile && isActive && "opacity-0",
+              )}
               aria-hidden
             />
           )}
@@ -164,7 +169,10 @@ const BotThreadRow = memo(function BotThreadRow({
                   type="button"
                   onClick={(e) => e.stopPropagation()}
                   aria-label={t("common.more", "更多")}
-                  className="absolute inset-0 inline-flex size-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover/thread:opacity-100 group-focus-within/thread:opacity-100 focus-visible:opacity-100"
+                  className={cn(
+                    "absolute inset-0 inline-flex size-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground group-hover/thread:opacity-100 group-focus-within/thread:opacity-100 focus-visible:opacity-100",
+                    isMobile && isActive && "opacity-70",
+                  )}
                 >
                   <MoreHorizontal size={13} />
                 </button>
@@ -260,11 +268,16 @@ const BotThreadRow = memo(function BotThreadRow({
 export interface BotRowItemProps {
   agent: OctopAgent;
   variant?: "hero" | "row";
+  isMobile?: boolean;
   isActive: boolean;
   isPrimary: boolean;
   isExpanded: boolean;
   sessions: Session[];
   sessionsLoading: boolean;
+  sessionsLoaded?: boolean;
+  hasMoreSessions?: boolean;
+  loadingMoreSessions?: boolean;
+  onLoadMoreSessions?: (agentId: string) => void;
   activeThreadId: string | null;
   liveWorkingIds: ReadonlySet<string>;
   serverTimezone?: string;
@@ -293,11 +306,16 @@ export interface BotRowItemProps {
 const BotRowItem = memo(function BotRowItem({
   agent,
   variant = "row",
+  isMobile = false,
   isActive,
   isPrimary,
   isExpanded,
   sessions,
   sessionsLoading,
+  sessionsLoaded = false,
+  hasMoreSessions = false,
+  loadingMoreSessions = false,
+  onLoadMoreSessions,
   activeThreadId,
   liveWorkingIds,
   serverTimezone,
@@ -320,6 +338,20 @@ const BotRowItem = memo(function BotRowItem({
 }: BotRowItemProps) {
   const { t } = useTranslation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showDelayedLoading, setShowDelayedLoading] = useState(false);
+
+  // Delay the empty-list "加载中…" row so fast (<220ms) responses returning []
+  // never pop open a sub-row and immediately collapse it ("闪一下").
+  useEffect(() => {
+    if (!isExpanded || !sessionsLoading || sessions.length > 0) {
+      setShowDelayedLoading(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setShowDelayedLoading(true);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [isExpanded, sessions.length, sessionsLoading]);
 
   const isTeam = isTeamAgent(agent);
   const runnerId = managedRunnerId(agent);
@@ -355,6 +387,7 @@ const BotRowItem = memo(function BotRowItem({
       key={session.id}
       session={session}
       isActive={isActive && activeThreadId === session.id}
+      isMobile={isMobile}
       workStatus={resolveSessionWorkStatus(session, liveWorkingIds)}
       onSelect={() => onSelectSession(session.id, agent.agent_id)}
       onRename={(id, name) => onRenameSession(agent.agent_id, id, name)}
@@ -368,6 +401,8 @@ const BotRowItem = memo(function BotRowItem({
       forkDisabledHint={forkDisabledHint}
     />
   );
+
+  const hasActiveChildThread = Boolean(activeSession);
 
   const teamMemberCount =
     agent.members?.length ?? agent.member_ids?.length ?? 0;
@@ -390,20 +425,20 @@ const BotRowItem = memo(function BotRowItem({
       data-slot={isHero ? "bots-primary-hero" : "bots-list-item"}
       data-agent-id={agent.agent_id}
       className={cn(
-        "rounded-lg transition-colors",
+        "rounded-xl transition-colors",
         isHero
-          ? "border border-border bg-muted/40 p-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+          ? "border border-border/75 bg-background/90 p-1.5"
           : "border border-transparent",
       )}
     >
       {isHero && (
         <div className="mb-1 flex items-center justify-between gap-1.5 px-1.5 pt-0.5">
-          <span className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-primary uppercase">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-wide text-primary">
             <Crown size={11} strokeWidth={2.2} />
             {t("botsTheme.primary.badge", "Super Agent")}
           </span>
           {isTeam ? (
-            <span className="text-[10px] font-medium text-muted-foreground tabular-nums">
+            <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
               {t("botsTheme.primary.teamSummary", {
                 count: teamMemberCount,
                 defaultValue: "统筹 {{count}} 个专家",
@@ -416,7 +451,7 @@ const BotRowItem = memo(function BotRowItem({
                 e.stopPropagation();
                 onCreateSuperTeam();
               }}
-              className="inline-flex cursor-pointer items-center gap-0.5 rounded border-0 bg-transparent px-1 py-0.5 text-[10px] font-medium text-primary/85 transition-colors hover:bg-primary/10 hover:text-primary"
+              className="inline-flex cursor-pointer items-center gap-0.5 rounded border-0 bg-transparent px-1 py-0.5 text-[11px] font-medium text-primary/85 transition-colors hover:bg-primary/10 hover:text-primary"
             >
               <Sparkles size={10} />
               {t("botsTheme.primary.createSuperTeam", "创建统筹团队")}
@@ -441,21 +476,28 @@ const BotRowItem = memo(function BotRowItem({
           }
         }}
         className={cn(
-          "group/bot relative flex min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 transition-colors select-none",
-          isActive
-            ? "bg-sidebar-accent/45 text-foreground"
-            : "text-foreground/90 hover:bg-sidebar-accent/65",
+          "group/bot relative flex min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1.5 transition-colors select-none",
+          isActive && !hasActiveChildThread
+            ? "bg-sidebar-accent text-foreground"
+            : "text-foreground/90 hover:bg-sidebar-accent/55",
         )}
       >
         {/* Bot Avatar + Shared/Managed badges */}
-        <div className="relative flex size-9 shrink-0 items-center justify-center">
+        <div
+          className={cn(
+            "relative flex size-8 shrink-0 items-center justify-center rounded-md",
+            isActive &&
+              hasActiveChildThread &&
+              "ring-1 ring-primary/35 ring-offset-1 ring-offset-sidebar",
+          )}
+        >
           {(() => {
             let iconNode: React.ReactNode = (
-              <span className="inline-flex overflow-hidden rounded-md">
+              <span className="inline-flex overflow-hidden rounded-md bg-muted/60">
                 <ExpertIcon
                   iconName={agent.icon_name || undefined}
                   iconUrl={agent.icon_url || undefined}
-                  size={36}
+                  size={32}
                 />
               </span>
             );
@@ -479,7 +521,12 @@ const BotRowItem = memo(function BotRowItem({
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex min-w-0 items-center gap-1">
-              <span className="truncate text-sm leading-snug font-medium text-foreground">
+              <span
+                className={cn(
+                  "truncate text-[13px] leading-snug text-foreground",
+                  isActive ? "font-semibold" : "font-medium",
+                )}
+              >
                 {agent.name}
               </span>
               {isTeam && !isHero && (
@@ -500,12 +547,12 @@ const BotRowItem = memo(function BotRowItem({
             </div>
 
             {/* Trailing cluster: timestamp by default, hover/focus actions overlay it; expand control stays visible. */}
-            <div className="flex h-5 shrink-0 items-center justify-end gap-0.5">
-              <div className="relative flex h-5 min-w-[42px] items-center justify-end">
+            <div className="flex h-6 shrink-0 items-center justify-end gap-0.5">
+              <div className="relative flex h-6 min-w-[44px] items-center justify-end">
                 <div
                   className={cn(
                     "flex items-center gap-1 transition-opacity group-hover/bot:opacity-0 group-focus-within/bot:opacity-0",
-                    menuOpen && "opacity-0",
+                    (menuOpen || (isMobile && isActive)) && "opacity-0",
                   )}
                 >
                   {unread > 0 && (
@@ -521,8 +568,9 @@ const BotRowItem = memo(function BotRowItem({
                 </div>
                 <div
                   className={cn(
-                    "pointer-events-none absolute right-0 top-0 flex items-center gap-0.5 opacity-0 transition-opacity group-hover/bot:pointer-events-auto group-hover/bot:opacity-100 group-focus-within/bot:pointer-events-auto group-focus-within/bot:opacity-100",
-                    menuOpen && "!pointer-events-auto !opacity-100",
+                    "pointer-events-none absolute top-0 right-0 flex h-6 items-center gap-0.5 opacity-0 transition-opacity group-hover/bot:pointer-events-auto group-hover/bot:opacity-100 group-focus-within/bot:pointer-events-auto group-focus-within/bot:opacity-100",
+                    (menuOpen || (isMobile && isActive)) &&
+                      "!pointer-events-auto !opacity-100",
                   )}
                 >
                   <Tooltip>
@@ -538,7 +586,7 @@ const BotRowItem = memo(function BotRowItem({
                             "botsTheme.sidebar.newChat",
                             "新建会话",
                           )}
-                          className="inline-flex size-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
+                          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                         >
                           <Plus size={13} strokeWidth={2} />
                         </button>
@@ -555,7 +603,7 @@ const BotRowItem = memo(function BotRowItem({
                           type="button"
                           onClick={(e) => e.stopPropagation()}
                           aria-label={t("common.more", "更多")}
-                          className="inline-flex size-5 cursor-pointer items-center justify-center rounded border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
+                          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                         >
                           <MoreHorizontal size={13} strokeWidth={2} />
                         </button>
@@ -606,40 +654,53 @@ const BotRowItem = memo(function BotRowItem({
                   </Menu>
                 </div>
               </div>
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleExpand(agent.agent_id);
-                      }}
-                      aria-label={
-                        isExpanded
-                          ? t("botsTheme.sidebar.collapseBot", "折叠会话")
-                          : t("botsTheme.sidebar.expandBot", "展开会话")
-                      }
-                      aria-expanded={isExpanded}
-                      className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                    >
-                      <ChevronRight
-                        size={12}
-                        strokeWidth={2}
-                        className={cn(
-                          "transition-transform duration-150",
-                          isExpanded && "rotate-90",
-                        )}
-                      />
-                    </button>
-                  }
+              {sessionsLoaded && !sessionsLoading && sessions.length === 0 ? (
+                <span
+                  aria-hidden
+                  className={cn(
+                    "inline-flex shrink-0",
+                    isMobile ? "size-7" : "size-6",
+                  )}
                 />
-                <TooltipContent side="top">
-                  {isExpanded
-                    ? t("botsTheme.sidebar.collapseBot", "折叠会话")
-                    : t("botsTheme.sidebar.expandBot", "展开会话")}
-                </TooltipContent>
-              </Tooltip>
+              ) : (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleExpand(agent.agent_id);
+                        }}
+                        aria-label={
+                          isExpanded
+                            ? t("botsTheme.sidebar.collapseBot", "折叠会话")
+                            : t("botsTheme.sidebar.expandBot", "展开会话")
+                        }
+                        aria-expanded={isExpanded}
+                        className={cn(
+                          "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                          isMobile ? "size-7" : "size-6",
+                        )}
+                      >
+                        <ChevronRight
+                          size={13}
+                          strokeWidth={2}
+                          className={cn(
+                            "transition-transform duration-150",
+                            isExpanded && "rotate-90",
+                          )}
+                        />
+                      </button>
+                    }
+                  />
+                  <TooltipContent side="top">
+                    {isExpanded
+                      ? t("botsTheme.sidebar.collapseBot", "折叠会话")
+                      : t("botsTheme.sidebar.expandBot", "展开会话")}
+                  </TooltipContent>
+                </Tooltip>
+              )}
             </div>
           </div>
 
@@ -649,9 +710,9 @@ const BotRowItem = memo(function BotRowItem({
         </div>
       </div>
 
-      {/* Hero single-bot @ coordination subtle hint */}
-      {isHero && !isTeam && (
-        <div className="px-2.5 pt-0.5 pb-1 text-xs text-muted-foreground/85">
+      {/* Hero single-bot @ coordination subtle hint (only when collapsed or empty so expanded lists stay clean) */}
+      {isHero && !isTeam && (!isExpanded || sessions.length === 0) && (
+        <div className="px-2 pt-0.5 pb-1 text-[11px] text-muted-foreground/85">
           {t(
             "botsTheme.primary.mentionHint",
             "在对话中输入 @ 可调度其他专家协同",
@@ -659,28 +720,37 @@ const BotRowItem = memo(function BotRowItem({
         </div>
       )}
 
-      {/* Per-Bot Thread List：展开显示全部；折叠时仍常显当前会话 */}
-      {(isExpanded || activeSession) && (
-        <div className="mt-0.5 mb-1 ml-4 flex flex-col gap-0.5">
+      {/* Per-Bot Thread List with vertical tree spine aligned under the 32px avatar center */}
+      {(isExpanded
+        ? showDelayedLoading || sessions.length > 0
+        : Boolean(activeSession)) && (
+        <div className="mt-0.5 mb-1 ml-[21px] flex flex-col gap-0.5 border-l border-border/65 pl-2.5">
           {!isExpanded ? (
             activeSession ? (
               renderSessionRow(activeSession)
             ) : null
-          ) : sessionsLoading && sessions.length === 0 ? (
+          ) : showDelayedLoading && sessions.length === 0 ? (
             <div className="px-2 py-1.5 text-[11px] text-muted-foreground">
               {t("common.loading", "加载中…")}
             </div>
-          ) : sessions.length === 0 ? (
-            <button
-              type="button"
-              onClick={() => onNewChat(agent.agent_id)}
-              className="flex cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 py-1 text-left text-[13px] text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground"
-            >
-              <Plus size={14} />
-              <span>{t("botsTheme.sidebar.startFirstChat", "开启新对话")}</span>
-            </button>
           ) : (
-            sessions.map((session) => renderSessionRow(session))
+            <>
+              {sessions.map((session) => renderSessionRow(session))}
+              {hasMoreSessions && onLoadMoreSessions && (
+                <button
+                  type="button"
+                  disabled={loadingMoreSessions}
+                  onClick={() => onLoadMoreSessions(agent.agent_id)}
+                  className="flex h-6 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-left text-[11px] font-medium text-muted-foreground transition-colors hover:bg-sidebar-accent/55 hover:text-foreground disabled:opacity-50"
+                >
+                  <span>
+                    {loadingMoreSessions
+                      ? t("common.loading", "加载中…")
+                      : t("botsTheme.sidebar.showMoreSessions", "展开更多会话")}
+                  </span>
+                </button>
+              )}
+            </>
           )}
         </div>
       )}

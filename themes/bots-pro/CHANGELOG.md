@@ -4,6 +4,28 @@ All notable changes to this theme are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to Semantic Versioning.
 
+## [0.1.2] - 2026-12-25
+
+### Added
+
+- Desktop left-sidebar collapse/expand controls (`PanelLeftClose` / `PanelLeftOpen`), safe-area mobile header with close button, segmented 5-tab filter track with unread dot, and "Show more sessions" pagination (`THREAD_EXPANDED_LIMIT = 50`).
+- Vertical tree spine (`border-l`) under the 32px expert avatar axis for child threads, plus `← Back` breadcrumb navigation in `ChatDockPanel` plain-header sub-documents (`file`, `turnDiff`, `knowledge`, `toolUi`, `gitHistory`).
+- 44px far-right feature rail (`w-11`) with a top 44x44 inspector toggle aligned to the global header datum line, standalone Default Model row and `2x2` Bento capabilities grid in `ExpertInfoPanel`, and segmented filters in `TodosInspectorPanel` / `CapabilitiesQuickPanels`.
+
+### Changed
+
+- Applied a subtle two-tier surface contrast (`#ffffff`/`#111113` stage vs `#fafafa`/`#141417` sidebars and feature rail) across desktop, inspector, and mobile drawers.
+- Removed the redundant empty-state "Start a new chat" child row and empty tree spine under experts with zero sessions, and added background prefetch + a 220ms loading delay to eliminate expand flicker.
+- Made the model picker "Auto" option a single-line compact row, widened the composer model pill (`260px`) and menu (`380px`), deduplicated the model chip inside collapsed connector popovers with an `@/ui` `Tooltip`, and refined the reasoning/tool summary row to `text-xs` (`12px`).
+- Eliminated duplicate double headers/close buttons in `< 1280px` compact inspector drawers, cleared default browser margins on `Dialog`/`AlertDialog`/`Card` titles, and aligned dialog close buttons.
+
+### Fixed
+
+- Fixed a closed re-render loop in `ChatPageInner` (`openFileAtInShell` callbacks depending on the full `botsWorkspace` context) and `TurnFileChangeCard` `files/summary` request storms (`[msg]` fresh array allocations in `MessageList` + unguarded effect deps), which could saturate the browser HTTP/1.1 connection pool and leave plugin apps (such as Expert Workbench and Board) blank.
+- Added startup eviction of residual default-dashboard Service Workers in `main.tsx` and a `1500ms` timeout guard in `bustServiceWorkerAndReload()` to prevent theme-switch refresh hangs.
+- Fixed cross-expert session switching not refreshing the right-side trajectory/dock panel (auto-resync in `BotsInspectorSlot` + keyed `TrajectoryDrawer`), and fixed file/diff/citation previews being overwritten back to the file list (`syncDock: false`).
+- Restored missing `<SheetFooter>` action buttons in `JobDrawer` and `JobDetailDrawer`, and guarded `ChatPageInner` against overwriting `activeAgentId` while `SettingsConsoleModal` is open.
+
 ## [0.1.1] - 2026-12-24
 
 ### Added

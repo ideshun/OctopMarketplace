@@ -43,6 +43,10 @@ interface ChatDockPanelShellProps {
   hideLayoutMenu?: boolean;
   /** Use the plain 44px inspector-style title bar instead of the tall dock chrome. */
   plainHeader?: boolean;
+  /** Hide the outer dock toolbar completely (e.g. compact drawer where parent tab strip owns chrome). */
+  hideHeader?: boolean;
+  /** Hide the toolbar close button when a parent drawer header already renders close. */
+  hideClose?: boolean;
   /**
    * True while a portaled overlay (e.g. add-tab menu) is open so popup mask
    * clicks do not close the dock while the menu is dismissing.
@@ -132,6 +136,8 @@ const ChatDockPanelShell: React.FC<ChatDockPanelShellProps> = ({
   toolbarActions,
   hideLayoutMenu = false,
   plainHeader = false,
+  hideHeader = false,
+  hideClose = false,
   overlayMenuOpen = false,
   children,
 }) => {
@@ -452,7 +458,7 @@ const ChatDockPanelShell: React.FC<ChatDockPanelShellProps> = ({
   );
 
   const toolbarIconBtnClass =
-    "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 leading-none text-foreground/80 hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+    "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 leading-none text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
   const panel = (
     <div
@@ -477,99 +483,103 @@ const ChatDockPanelShell: React.FC<ChatDockPanelShellProps> = ({
       )}
       style={popupStyle}
     >
-      <div
-        className={cn(
-          "octop-dock-toolbar relative z-[2] box-border flex items-center gap-2 overflow-hidden bg-background text-foreground",
-          plainHeader
-            ? "h-[44px] max-h-[44px] min-h-[44px] flex-[0_0_44px] cursor-default border-b border-border/60 px-3.5"
-            : "h-[var(--fn-chat-chrome-height,52px)] max-h-[var(--fn-chat-chrome-height,52px)] min-h-[var(--fn-chat-chrome-height,52px)] flex-[0_0_var(--fn-chat-chrome-height,52px)] cursor-grab border-b-0 pr-3 pl-4 active:cursor-grabbing",
-        )}
-        onPointerDown={handlePopupDragStart}
-        style={toolbarStyle}
-      >
-        <div className="octop-dock-toolbar-title flex max-w-none min-w-0 flex-1 items-center gap-2 overflow-hidden text-sm leading-[1.3] font-normal text-[var(--chat-title-color,var(--foreground))]">
-          {title}
-        </div>
-        {toolbarActions ? (
-          <div className="octop-dock-toolbar-actions flex min-h-0 min-w-0 shrink items-center gap-1.5 overflow-x-auto">
-            {toolbarActions}
+      {!hideHeader && (
+        <div
+          className={cn(
+            "octop-dock-toolbar relative z-[2] box-border flex items-center gap-2 overflow-hidden bg-background text-foreground",
+            plainHeader
+              ? "h-[44px] max-h-[44px] min-h-[44px] flex-[0_0_44px] cursor-default border-b border-border/60 px-3.5"
+              : "h-[var(--fn-chat-chrome-height,52px)] max-h-[var(--fn-chat-chrome-height,52px)] min-h-[var(--fn-chat-chrome-height,52px)] flex-[0_0_var(--fn-chat-chrome-height,52px)] cursor-grab border-b-0 pr-3 pl-4 active:cursor-grabbing",
+          )}
+          onPointerDown={handlePopupDragStart}
+          style={toolbarStyle}
+        >
+          <div className="octop-dock-toolbar-title flex max-w-none min-w-0 flex-1 items-center gap-2 overflow-hidden text-sm leading-[1.3] font-normal text-[var(--chat-title-color,var(--foreground))]">
+            {title}
           </div>
-        ) : null}
-        <div className="flex shrink-0 items-center gap-0.5">
-          {mode === "popup" && (
-            <Tooltip
-              title={
-                popupFullscreen
-                  ? t("browserWorkspace.exitFullscreen", "退出全屏")
-                  : t("browserWorkspace.enterFullscreen", "全屏")
-              }
-            >
-              <button
-                type="button"
-                className={toolbarIconBtnClass}
-                onClick={togglePopupFullscreen}
-                onPointerDown={(e) => e.stopPropagation()}
-                aria-label={
+          {toolbarActions ? (
+            <div className="octop-dock-toolbar-actions flex min-h-0 min-w-0 shrink items-center gap-1.5 overflow-x-auto">
+              {toolbarActions}
+            </div>
+          ) : null}
+          <div className="flex shrink-0 items-center gap-0.5">
+            {mode === "popup" && (
+              <Tooltip
+                title={
                   popupFullscreen
                     ? t("browserWorkspace.exitFullscreen", "退出全屏")
                     : t("browserWorkspace.enterFullscreen", "全屏")
                 }
-                aria-pressed={popupFullscreen}
               >
-                {popupFullscreen ? (
-                  <Minimize2 size={16} strokeWidth={1.8} />
-                ) : (
-                  <Maximize2 size={16} strokeWidth={1.8} />
-                )}
-              </button>
-            </Tooltip>
-          )}
-          {!hideLayoutMenu && (
-            <Dropdown
-              menu={{
-                items: layoutMenuItems,
-                selectedKeys: [mode],
-                onClick: ({ key }) => applyLayoutMode(key as PanelMode),
-              }}
-              trigger={["click"]}
-              placement="bottomRight"
-              getPopupContainer={() => document.body}
-              open={layoutMenuOpen}
-              onOpenChange={setLayoutMenuOpen}
-              overlayStyle={
-                mode === "popup" ? { zIndex: POPUP_Z.menu } : undefined
-              }
-              overlayClassName={mode === "popup" ? "!z-[2100]" : undefined}
-            >
+                <button
+                  type="button"
+                  className={toolbarIconBtnClass}
+                  onClick={togglePopupFullscreen}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  aria-label={
+                    popupFullscreen
+                      ? t("browserWorkspace.exitFullscreen", "退出全屏")
+                      : t("browserWorkspace.enterFullscreen", "全屏")
+                  }
+                  aria-pressed={popupFullscreen}
+                >
+                  {popupFullscreen ? (
+                    <Minimize2 size={16} strokeWidth={1.8} />
+                  ) : (
+                    <Maximize2 size={16} strokeWidth={1.8} />
+                  )}
+                </button>
+              </Tooltip>
+            )}
+            {!hideLayoutMenu && (
+              <Dropdown
+                menu={{
+                  items: layoutMenuItems,
+                  selectedKeys: [mode],
+                  onClick: ({ key }) => applyLayoutMode(key as PanelMode),
+                }}
+                trigger={["click"]}
+                placement="bottomRight"
+                getPopupContainer={() => document.body}
+                open={layoutMenuOpen}
+                onOpenChange={setLayoutMenuOpen}
+                overlayStyle={
+                  mode === "popup" ? { zIndex: POPUP_Z.menu } : undefined
+                }
+                overlayClassName={mode === "popup" ? "!z-[2100]" : undefined}
+              >
+                <button
+                  type="button"
+                  className={toolbarIconBtnClass}
+                  aria-label={t("browserWorkspace.panelLayout", "面板布局")}
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  <MoreVertical size={16} strokeWidth={1.8} />
+                </button>
+              </Dropdown>
+            )}
+            {!hideClose && (
               <button
                 type="button"
                 className={toolbarIconBtnClass}
-                aria-label={t("browserWorkspace.panelLayout", "面板布局")}
+                onClick={onClose}
                 onPointerDown={(e) => e.stopPropagation()}
+                aria-label={t("common.close", "关闭")}
               >
-                <MoreVertical size={16} strokeWidth={1.8} />
+                <X size={plainHeader ? 16 : 14} strokeWidth={1.8} />
               </button>
-            </Dropdown>
-          )}
-          <button
-            type="button"
-            className={toolbarIconBtnClass}
-            onClick={onClose}
-            onPointerDown={(e) => e.stopPropagation()}
-            aria-label={t("common.close", "关闭")}
-          >
-            <X size={14} strokeWidth={1.8} />
-          </button>
+            )}
+          </div>
+          {windowControlsSpacerPx > 0 ? (
+            <span
+              {...{ [WINDOW_CONTROLS_SPACER_ATTR]: "" }}
+              aria-hidden
+              className="h-px shrink-0"
+              style={{ width: windowControlsSpacerPx }}
+            />
+          ) : null}
         </div>
-        {windowControlsSpacerPx > 0 ? (
-          <span
-            {...{ [WINDOW_CONTROLS_SPACER_ATTR]: "" }}
-            aria-hidden
-            className="h-px shrink-0"
-            style={{ width: windowControlsSpacerPx }}
-          />
-        ) : null}
-      </div>
+      )}
       {children}
       {mode === "popup" && !popupFullscreen && (
         <div

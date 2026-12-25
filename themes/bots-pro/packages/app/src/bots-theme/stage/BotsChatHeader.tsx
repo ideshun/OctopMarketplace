@@ -27,7 +27,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
-import type { OctopAgent } from "../../context/AgentContext";
+import { useAgent, type OctopAgent } from "../../context/AgentContext";
 import type { Session } from "../../pages/Chat/hooks/useSessions";
 import { ExpertIcon } from "../../pages/Experts/components/iconForName";
 import SessionShareMark from "../../pages/Chat/components/SessionShareMark";
@@ -71,13 +71,22 @@ export default function BotsChatHeader({
   forkDisabledHint,
 }: BotsChatHeaderProps) {
   const { t } = useTranslation();
+  const { agents } = useAgent();
   const {
     isMobile,
+    sidebarCollapsed,
+    setSidebarCollapsed,
     setMobileSidebarOpen,
     inspectorOpen,
     setInspectorOpen,
     openInspectorPanel,
+    chatStage,
   } = useBotsWorkspace();
+
+  const hasAnyUnread = agents.some((item) => (item.unread_count ?? 0) > 0);
+  const hasMobileInspectorActivity = Boolean(
+    chatStage?.todoLive || (chatStage?.artifactCount ?? 0) > 0,
+  );
 
   const [collapseThinking, setCollapseThinking] = useCollapseThinking(isTeam);
   const [isEditing, setIsEditing] = useState(false);
@@ -120,35 +129,78 @@ export default function BotsChatHeader({
   return (
     <header
       data-slot="bots-chat-header"
-      className="relative z-[2] box-border flex h-[44px] min-h-[44px] shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background px-3 text-foreground"
+      className="relative z-[2] box-border flex h-[44px] min-h-[44px] shrink-0 items-center justify-between gap-2 border-b border-border/60 bg-background px-3.5 text-foreground max-md:px-3"
+      style={
+        isMobile
+          ? {
+              paddingTop: "env(safe-area-inset-top, 0px)",
+              height: "calc(44px + env(safe-area-inset-top, 0px))",
+              minHeight: "calc(44px + env(safe-area-inset-top, 0px))",
+            }
+          : undefined
+      }
     >
-      {/* Left: mobile sidebar trigger + active Bot pill + Session Title + inline Edit */}
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        {isMobile && (
+      {/* Left: sidebar trigger (mobile or desktop collapsed) + active Bot pill + Session Title + inline Edit */}
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        {isMobile ? (
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="size-7 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="relative size-8 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
             onClick={() => setMobileSidebarOpen(true)}
             aria-label={t("botsTheme.sidebar.openList", "打开专家列表")}
           >
             <PanelLeftOpen size={17} strokeWidth={1.8} />
+            {hasAnyUnread && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary"
+              />
+            )}
           </Button>
-        )}
+        ) : sidebarCollapsed ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 shrink-0 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                  onClick={() => setSidebarCollapsed(false)}
+                  aria-label={t("botsTheme.sidebar.expandRail", "展开左侧栏")}
+                >
+                  <PanelLeftOpen size={15} strokeWidth={1.8} />
+                </Button>
+              }
+            />
+            <TooltipContent side="bottom">
+              {t("botsTheme.sidebar.expandRail", "展开左侧栏")}
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
 
         {agent && (
           <button
             type="button"
             onClick={() => openInspectorPanel("info")}
-            className="inline-flex h-7 max-w-[180px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border/70 bg-muted/40 px-2 text-xs font-medium text-foreground transition-colors hover:border-border hover:bg-accent"
+            className="inline-flex h-7 max-w-[180px] shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-[13px] font-medium text-foreground transition-colors hover:bg-accent"
             title={agent.name}
           >
-            <ExpertIcon
-              iconName={agent.icon_name || undefined}
-              iconUrl={agent.icon_url || undefined}
-              size={18}
-            />
+            <span className="relative inline-flex shrink-0">
+              <ExpertIcon
+                iconName={agent.icon_name || undefined}
+                iconUrl={agent.icon_url || undefined}
+                size={18}
+              />
+              {agent.state === "running" && (
+                <span
+                  aria-hidden
+                  className="absolute -right-0.5 -bottom-0.5 size-1.5 rounded-full bg-emerald-500 ring-1 ring-background"
+                />
+              )}
+            </span>
             <span className="truncate">{agent.name}</span>
           </button>
         )}
@@ -355,31 +407,42 @@ export default function BotsChatHeader({
           </MenuContent>
         </Menu>
 
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className={cn(
-                  "size-7 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground",
-                  inspectorOpen && "bg-accent/70 text-foreground",
-                )}
-                onClick={() => setInspectorOpen(!inspectorOpen)}
-                aria-label={panelToggleLabel}
-                aria-expanded={inspectorOpen}
-              >
-                {inspectorOpen ? (
-                  <PanelRightClose size={16} strokeWidth={1.85} />
-                ) : (
-                  <PanelRightOpen size={16} strokeWidth={1.85} />
-                )}
-              </Button>
-            }
-          />
-          <TooltipContent side="bottom">{panelToggleLabel}</TooltipContent>
-        </Tooltip>
+        {isMobile && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    "relative size-8 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground",
+                    inspectorOpen && "bg-accent/70 text-foreground",
+                  )}
+                  onClick={() => setInspectorOpen(!inspectorOpen)}
+                  aria-label={panelToggleLabel}
+                  aria-expanded={inspectorOpen}
+                >
+                  {inspectorOpen ? (
+                    <PanelRightClose size={16} strokeWidth={1.85} />
+                  ) : (
+                    <PanelRightOpen size={16} strokeWidth={1.85} />
+                  )}
+                  {!inspectorOpen && hasMobileInspectorActivity && (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary",
+                        chatStage?.todoLive && "animate-pulse",
+                      )}
+                    />
+                  )}
+                </Button>
+              }
+            />
+            <TooltipContent side="bottom">{panelToggleLabel}</TooltipContent>
+          </Tooltip>
+        )}
       </div>
     </header>
   );

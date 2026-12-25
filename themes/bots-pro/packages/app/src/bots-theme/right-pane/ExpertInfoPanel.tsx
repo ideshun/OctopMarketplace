@@ -13,8 +13,10 @@ import {
   AtSign,
   BookOpen,
   Bot,
+  ChevronRight,
   Cloud,
   Copy,
+  Cpu,
   Crown,
   ExternalLink,
   Eye,
@@ -307,23 +309,25 @@ export default function ExpertInfoPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4 text-sm">
+      <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-3.5 py-3.5 text-sm">
         {/* Identity Section */}
         <section className="flex flex-col">
           <div className="flex items-start gap-3">
             <div className="relative shrink-0">
               <SharedAvatarMark {...incomingShareProps(agent)}>
                 <ManagedAvatarMark runner={managedRunner}>
-                  <ExpertIcon
-                    iconName={agent.icon_name || undefined}
-                    iconUrl={agent.icon_url || undefined}
-                    size={44}
-                  />
+                  <span className="inline-flex overflow-hidden rounded-lg bg-muted/60">
+                    <ExpertIcon
+                      iconName={agent.icon_name || undefined}
+                      iconUrl={agent.icon_url || undefined}
+                      size={40}
+                    />
+                  </span>
                 </ManagedAvatarMark>
               </SharedAvatarMark>
               <span
                 className={cn(
-                  "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-card",
+                  "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-[var(--bots-inspector-surface,var(--card))]",
                   agent.state === "running"
                     ? "bg-emerald-500"
                     : agent.state === "failed"
@@ -366,7 +370,7 @@ export default function ExpertInfoPanel() {
                     </Badge>
                   )}
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex shrink-0 items-center gap-0.5">
                   {isOwner && !isTeam && agent.state === "running" && (
                     <Tooltip>
                       <TooltipTrigger
@@ -379,9 +383,9 @@ export default function ExpertInfoPanel() {
                             aria-label={t("common.reload", "重载")}
                           >
                             {lifecycleBusy === "reload" ? (
-                              <Loader2 className="size-3 animate-spin" />
+                              <Loader2 className="size-3.5 animate-spin" />
                             ) : (
-                              <RotateCcw className="size-3" />
+                              <RotateCcw className="size-3.5" />
                             )}
                           </button>
                         }
@@ -404,7 +408,7 @@ export default function ExpertInfoPanel() {
                               "编辑专家",
                             )}
                           >
-                            <Pencil className="size-3" />
+                            <Pencil className="size-3.5" />
                           </button>
                         }
                       />
@@ -462,30 +466,40 @@ export default function ExpertInfoPanel() {
           </p>
         </section>
 
-        {/* Default Model & Capabilities Summary Chips */}
+        {/* Default Model & 2x2 Bento Capabilities Summary */}
         <section className="border-t border-border/60 pt-3.5">
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium tracking-wide text-muted-foreground">
               {t("botsTheme.inspector.capabilitiesSummary", "模型与能力")}
             </span>
-            <span
-              className="max-w-[175px] truncate rounded-md bg-muted/80 px-1.5 py-0.5 font-mono text-[11px] text-foreground"
-              title={agent.default_model || undefined}
-            >
+          </div>
+
+          <div
+            className="mb-2 flex items-center gap-2 rounded-lg border border-border/70 bg-background/90 px-2.5 py-2 text-xs"
+            title={agent.default_model || undefined}
+          >
+            <Cpu className="size-3.5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-foreground">
               {agent.default_model || t("common.auto", "自动")}
             </span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+
+          <div className="grid grid-cols-2 gap-1.5">
             {!isTeam && (
               <button
                 type="button"
                 onClick={() => openInspectorPanel("skills")}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 bg-muted/65 px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-accent"
+                className="group/cap flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/90 px-2.5 py-2 text-xs text-foreground transition-colors hover:border-border hover:bg-background"
               >
-                <Sparkles className="size-3.5 text-primary" />
-                <span>{t("botsTheme.rail.skills", "技能")}</span>
-                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Sparkles className="size-3.5 shrink-0 text-primary" />
+                  <span className="truncate">
+                    {t("botsTheme.rail.skills", "技能")}
+                  </span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
                   {skillsCount}
+                  <ChevronRight className="size-3 opacity-45 transition-transform group-hover/cap:translate-x-0.5 group-hover/cap:opacity-90" />
                 </span>
               </button>
             )}
@@ -493,35 +507,50 @@ export default function ExpertInfoPanel() {
               <button
                 type="button"
                 onClick={() => openSettingsRoute("/personalization/subagents")}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 bg-muted/65 px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-accent"
+                className="group/cap flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/90 px-2.5 py-2 text-xs text-foreground transition-colors hover:border-border hover:bg-background"
               >
-                <Bot className="size-3.5 text-primary" />
-                <span>{t("botsTheme.inspector.subagents", "子智能体")}</span>
-                <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Bot className="size-3.5 shrink-0 text-primary" />
+                  <span className="truncate">
+                    {t("botsTheme.inspector.subagents", "子智能体")}
+                  </span>
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
                   {subagents.length}
+                  <ChevronRight className="size-3 opacity-45 transition-transform group-hover/cap:translate-x-0.5 group-hover/cap:opacity-90" />
                 </span>
               </button>
             )}
             <button
               type="button"
               onClick={() => openSettingsRoute("/knowledge-bases")}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 bg-muted/65 px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-accent"
+              className="group/cap flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/90 px-2.5 py-2 text-xs text-foreground transition-colors hover:border-border hover:bg-background"
             >
-              <BookOpen className="size-3.5 text-primary" />
-              <span>{t("nav.knowledgeBases", "知识库")}</span>
-              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <BookOpen className="size-3.5 shrink-0 text-primary" />
+                <span className="truncate">
+                  {t("nav.knowledgeBases", "知识库")}
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
                 {agent.knowledge_base_ids?.length ?? 0}
+                <ChevronRight className="size-3 opacity-45 transition-transform group-hover/cap:translate-x-0.5 group-hover/cap:opacity-90" />
               </span>
             </button>
             <button
               type="button"
               onClick={() => openSettingsRoute("/connectors")}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 bg-muted/65 px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-accent"
+              className="group/cap flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/90 px-2.5 py-2 text-xs text-foreground transition-colors hover:border-border hover:bg-background"
             >
-              <Plug className="size-3.5 text-primary" />
-              <span>{t("nav.connectors", "连接器")}</span>
-              <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Plug className="size-3.5 shrink-0 text-primary" />
+                <span className="truncate">
+                  {t("nav.connectors", "连接器")}
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
                 {agent.mcp_servers?.length ?? 0}
+                <ChevronRight className="size-3 opacity-45 transition-transform group-hover/cap:translate-x-0.5 group-hover/cap:opacity-90" />
               </span>
             </button>
           </div>
@@ -531,14 +560,14 @@ export default function ExpertInfoPanel() {
         {isTeam && enrichedTeamMembers.length > 0 && (
           <section className="border-t border-border/60 pt-3.5">
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              <span className="text-[11px] font-medium tracking-wide text-muted-foreground">
                 {t("botsTheme.inspector.teamMembers", "团队成员")}
               </span>
               <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                 {enrichedTeamMembers.length}
               </span>
             </div>
-            <div className="flex flex-col gap-1">
+            <div className="-mx-1.5 flex flex-col gap-0.5">
               {enrichedTeamMembers.map((member) => {
                 const memberAgent = agents.find(
                   (a) => a.agent_id === member.agent_id,
@@ -556,7 +585,7 @@ export default function ExpertInfoPanel() {
                 return (
                   <div
                     key={member.agent_id}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors hover:bg-accent/50"
+                    className="flex items-center gap-2 rounded-lg px-1.5 py-1.5 text-xs transition-colors hover:bg-accent/60"
                   >
                     <SharedAvatarMark {...incomingShareProps(shareSource)}>
                       <ManagedAvatarMark runner={member.managed_runner}>
@@ -600,7 +629,7 @@ export default function ExpertInfoPanel() {
         {/* Config Files (SOUL.md, AGENTS.md, USER.md, ...) */}
         <section className="border-t border-border/60 pt-3.5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+            <span className="text-[11px] font-medium tracking-wide text-muted-foreground">
               {t("botsTheme.inspector.configFiles", "配置文件")}
             </span>
             <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
@@ -623,7 +652,7 @@ export default function ExpertInfoPanel() {
                   )}
             </div>
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            <ul className="-mx-1.5 m-0 flex list-none flex-col gap-0.5 p-0">
               {configFiles.map((filePath) => {
                 const relPath = normalizeWorkspaceMentionPath(filePath);
                 const meta = metaForFile(relPath, t);
@@ -633,7 +662,7 @@ export default function ExpertInfoPanel() {
                     onContextMenu={(e) =>
                       configMenu.openAt(e, { path: filePath, relPath })
                     }
-                    className="group/cfg flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition-colors hover:bg-accent/60"
+                    className="group/cfg flex items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-xs transition-colors hover:bg-accent/65"
                   >
                     <button
                       type="button"
@@ -648,7 +677,7 @@ export default function ExpertInfoPanel() {
                         {relPath}
                       </span>
                       {meta.label ? (
-                        <span className="hidden shrink-0 text-[11px] text-muted-foreground sm:inline">
+                        <span className="shrink-0 text-[11px] text-muted-foreground">
                           {meta.label}
                         </span>
                       ) : null}
@@ -663,13 +692,13 @@ export default function ExpertInfoPanel() {
                                 e.stopPropagation();
                                 composer.addFiles([relPath]);
                               }}
-                              className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-background p-0 text-muted-foreground opacity-0 transition-opacity group-hover/cfg:opacity-100 hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:opacity-100"
+                              className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground opacity-0 transition-opacity group-hover/cfg:opacity-100 hover:bg-background hover:text-primary focus-visible:opacity-100"
                               aria-label={t(
                                 "botsTheme.selection.addToComposer",
                                 "添加到输入框",
                               )}
                             >
-                              <Plus className="size-3" />
+                              <Plus className="size-3.5" />
                             </button>
                           }
                         />
@@ -687,21 +716,22 @@ export default function ExpertInfoPanel() {
             </ul>
           )}
         </section>
+      </div>
 
-        <div className="mt-auto border-t border-border/60 pt-3.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 w-full justify-between px-3 text-xs text-foreground"
-            onClick={() => openSettingsRoute("/personalization/skills")}
-          >
-            <span>
-              {t("botsTheme.inspector.openFullConfig", "打开完整个性化配置")}
-            </span>
-            <ExternalLink className="size-3.5" />
-          </Button>
-        </div>
+      {/* Pinned bottom action bar matching CapabilitiesQuickPanels */}
+      <div className="shrink-0 border-t border-border/60 px-3.5 py-2.5 pb-[max(10px,env(safe-area-inset-bottom,0px))]">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-8 w-full justify-between bg-background px-3 text-xs text-foreground"
+          onClick={() => openSettingsRoute("/personalization/skills")}
+        >
+          <span>
+            {t("botsTheme.inspector.openFullConfig", "打开完整个性化配置")}
+          </span>
+          <ExternalLink className="size-3.5" />
+        </Button>
       </div>
 
       <FileContextMenu

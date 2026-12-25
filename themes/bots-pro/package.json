@@ -1,6 +1,6 @@
 {
   "name": "bots-pro",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Shadcn-crafted 3-column Bots workspace theme focused on experts, with 100% Octop console parity.",
   "engines": {

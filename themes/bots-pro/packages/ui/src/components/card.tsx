@@ -64,7 +64,7 @@ function CardTitle({
   return (
     <h3
       data-slot="card-title"
-      className={cn("leading-none font-semibold tracking-tight", className)}
+      className={cn("m-0 leading-none font-semibold tracking-tight", className)}
       {...props}
     />
   );
@@ -77,7 +77,7 @@ function CardDescription({
   return (
     <p
       data-slot="card-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("m-0 text-sm text-muted-foreground", className)}
       {...props}
     />
   );

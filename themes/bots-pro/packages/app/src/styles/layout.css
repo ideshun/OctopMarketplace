@@ -619,29 +619,28 @@ html[data-theme="dark"]
   background: rgba(255, 255, 255, 0.24) !important;
 }
 
-/* Bots workspace surfaces: symmetric three-tier hierarchy so left/right rails
-   gently frame the center conversation stage in both light and dark modes. */
+/* Bots workspace surfaces: subtle micro-contrast chrome framing the center stage. */
 [data-slot="bots-app-shell"] {
-  --bots-sidebar-surface: #f7f7f8;
+  --bots-sidebar-surface: #fafafa;
   --bots-stage-surface: #ffffff;
   --bots-inspector-surface: #fafafa;
-  --bots-feature-surface: #f7f7f8;
+  --bots-feature-surface: #fafafa;
   background: var(--bots-stage-surface);
   text-rendering: optimizeLegibility;
 }
 
 html[data-theme="dark"] [data-slot="bots-app-shell"] {
-  --bots-sidebar-surface: #18181b;
+  --bots-sidebar-surface: #141417;
   --bots-stage-surface: #111113;
-  --bots-inspector-surface: #151518;
-  --bots-feature-surface: #18181b;
+  --bots-inspector-surface: #141417;
+  --bots-feature-surface: #141417;
 }
 
 [data-slot="bots-left-column"],
 [data-slot="bots-sidebar"],
 [data-slot="bots-sidebar-footer"],
 [data-slot="bots-settings-modal-root"] aside {
-  background: var(--bots-sidebar-surface, #f7f7f8);
+  background: var(--bots-sidebar-surface, #fafafa);
 }
 
 [data-slot="bots-chat-stage"],
@@ -651,12 +650,21 @@ html[data-theme="dark"] [data-slot="bots-app-shell"] {
 }
 
 [data-slot="bots-inspector-slot"],
-[data-slot="bots-inspector-slot"] > div {
+[data-slot="bots-inspector-slot"] > div,
+[data-slot="bots-inspector-drawer"],
+[data-slot="bots-inspector-drawer"] > div {
+  background: var(--bots-inspector-surface, #fafafa);
+}
+
+[data-slot="bots-inspector-slot"] [data-dock-panel],
+[data-slot="bots-inspector-slot"] .octop-dock-toolbar,
+[data-slot="bots-inspector-drawer"] [data-dock-panel],
+[data-slot="bots-inspector-drawer"] .octop-dock-toolbar {
   background: var(--bots-inspector-surface, #fafafa);
 }
 
 [data-slot="bots-feature-rail"] {
-  background: var(--bots-feature-surface, #f7f7f8);
+  background: var(--bots-feature-surface, #fafafa);
 }
 
 [data-slot="bots-inspector-slot"] .overflow-y-auto,

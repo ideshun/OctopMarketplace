@@ -54,7 +54,7 @@ function ReasoningTrigger({
     <CollapsibleTrigger
       data-slot="ai-reasoning-trigger"
       className={cn(
-        "flex w-fit max-w-full min-w-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent p-0 text-left text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex w-fit max-w-full min-w-0 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent p-0 text-left text-xs text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
         className,
       )}
       {...props}
@@ -64,17 +64,17 @@ function ReasoningTrigger({
           <span
             data-slot="trace-line"
             data-status={isStreaming ? "running" : undefined}
-            className="flex w-fit max-w-full min-w-0 items-center gap-2 text-sm text-muted-foreground"
+            className="flex w-fit max-w-full min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
           >
             <span
               data-slot="trace-icon"
               aria-hidden="true"
-              className="flex size-4 shrink-0 items-center justify-center"
+              className="flex size-3.5 shrink-0 items-center justify-center"
             >
               {isStreaming ? (
-                <LoaderCircleIcon className="size-4 animate-spin" />
+                <LoaderCircleIcon className="size-3.5 animate-spin" />
               ) : (
-                <CircleCheckIcon className="size-4" />
+                <CircleCheckIcon className="size-3.5" />
               )}
             </span>
             <span
@@ -91,7 +91,7 @@ function ReasoningTrigger({
               )}
             </span>
           </span>
-          <ChevronRightIcon className="size-4 shrink-0 transition-transform duration-200 group-data-[open]/reasoning:rotate-90" />
+          <ChevronRightIcon className="size-3.5 shrink-0 transition-transform duration-200 group-data-[open]/reasoning:rotate-90" />
         </>
       )}
     </CollapsibleTrigger>

@@ -339,7 +339,7 @@ function AssistantProcessSummary({
         }}
         isStreaming={Boolean(liveHint)}
         className={cn(
-          "h-[var(--chat-process-avatar-size,24px)] items-center gap-1 px-0 py-0 font-normal hover:bg-transparent",
+          "h-[var(--chat-process-avatar-size,24px)] items-center gap-1 px-0 py-0 text-xs font-normal hover:bg-transparent",
           liveHint && "text-foreground hover:text-foreground",
         )}
         aria-busy={liveHint ? true : undefined}
@@ -347,18 +347,18 @@ function AssistantProcessSummary({
         <span
           data-slot="trace-line"
           data-status={liveHint ? "running" : undefined}
-          className="flex w-fit max-w-full min-w-0 items-center gap-2 text-sm"
+          className="flex w-fit max-w-full min-w-0 items-center gap-1.5 text-xs"
         >
           <span
             data-slot="trace-icon"
             aria-hidden="true"
-            className="flex size-4 shrink-0 items-center justify-center"
+            className="flex size-3.5 shrink-0 items-center justify-center"
           >
             {liveHint ? (
-              <LoaderCircle className="size-4 animate-spin" />
+              <LoaderCircle className="size-3.5 animate-spin" />
             ) : (
               <CircleCheck
-                className="size-4 text-muted-foreground/75"
+                className="size-3.5 text-muted-foreground/75"
                 strokeWidth={1.75}
               />
             )}
@@ -374,9 +374,9 @@ function AssistantProcessSummary({
           </span>
         </span>
         <ChevronRight
-          size={16}
+          size={14}
           aria-hidden
-          className="size-4 shrink-0 transition-transform group-data-[open]/reasoning:rotate-90"
+          className="size-3.5 shrink-0 transition-transform group-data-[open]/reasoning:rotate-90"
         />
       </ReasoningTrigger>
       <ReasoningContent className="flex flex-col gap-1.5">

@@ -327,10 +327,10 @@ export default function BotsSidebarFooter() {
   return (
     <div
       data-slot="bots-sidebar-footer"
-      className="shrink-0 border-t border-border/60 bg-sidebar px-2.5 pt-2 pb-2.5"
+      className="shrink-0 border-t border-border/60 bg-sidebar px-3 pt-2 pb-[max(10px,env(safe-area-inset-bottom,0px))]"
     >
-      {/* Frequently used quick action strip (borderless for lighter visual weight) */}
-      <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5">
+      {/* Cohesive quick-action utility deck */}
+      <div className="mb-2 flex items-center gap-0.5 rounded-lg bg-muted/55 p-0.5">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -340,7 +340,7 @@ export default function BotsSidebarFooter() {
                   if (isMobile) setMobileSidebarOpen(false);
                   setCommandPaletteOpen(true);
                 }}
-                className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+                className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-all hover:bg-background hover:text-foreground hover:shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                 aria-label={t("botsTheme.quickBar.commandPalette", "快速跳转")}
               >
                 <Command size={15} strokeWidth={1.8} />
@@ -359,7 +359,7 @@ export default function BotsSidebarFooter() {
                 <button
                   type="button"
                   onClick={() => closeAfter(() => openSettingsRoute("/tasks"))}
-                  className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+                  className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-all hover:bg-background hover:text-foreground hover:shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                   aria-label={t("nav.tasks", "定时任务")}
                 >
                   <Timer size={15} strokeWidth={1.8} />
@@ -381,7 +381,7 @@ export default function BotsSidebarFooter() {
                   onClick={() =>
                     closeAfter(() => openSettingsRoute("/token-usage"))
                   }
-                  className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+                  className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-all hover:bg-background hover:text-foreground hover:shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                   aria-label={t("nav.tokenUsage", "Token 用量")}
                 >
                   <Activity size={15} strokeWidth={1.8} />
@@ -400,7 +400,7 @@ export default function BotsSidebarFooter() {
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+                className="flex h-7 flex-1 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground transition-all hover:bg-background hover:text-foreground hover:shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
                 aria-label={t("account.appearance", "外观")}
               >
                 {isDark ? (
@@ -420,7 +420,7 @@ export default function BotsSidebarFooter() {
       </div>
 
       {/* User Info Card + Upward Consolidated Settings Menu + Gear shortcut */}
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <Menu open={menuOpen} onOpenChange={setMenuOpen}>
           <MenuTrigger
             className="flex min-w-0 flex-1"
@@ -429,7 +429,7 @@ export default function BotsSidebarFooter() {
                 type="button"
                 data-slot="bots-user-menu-trigger"
                 className={cn(
-                  "flex min-w-0 flex-1 cursor-pointer items-center gap-1 rounded-lg border border-transparent bg-transparent px-1 py-1 text-left transition-colors hover:bg-sidebar-accent",
+                  "flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-left transition-colors hover:bg-sidebar-accent",
                   menuOpen && "bg-sidebar-accent",
                 )}
               >
@@ -438,11 +438,11 @@ export default function BotsSidebarFooter() {
                   url={user?.avatar_url}
                   icon={user?.avatar_icon}
                   kind="user"
-                  className="inline-flex size-5 shrink-0 items-center justify-center overflow-hidden rounded-md opacity-75 [&_img]:block [&_img]:size-full [&_img]:object-contain [&_svg]:block [&_svg]:size-3"
+                  className="inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted/75 [&_img]:block [&_img]:size-full [&_img]:object-cover [&_svg]:block [&_svg]:size-4"
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[13px] font-medium text-foreground">
+                    <span className="truncate text-[13px] leading-tight font-medium text-foreground">
                       {displayName}
                     </span>
                     <span
@@ -457,7 +457,7 @@ export default function BotsSidebarFooter() {
                     </span>
                   </div>
                   {user?.username && (
-                    <div className="truncate text-[11px] text-muted-foreground">
+                    <div className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground">
                       @{user.username}
                     </div>
                   )}

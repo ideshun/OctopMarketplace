@@ -138,8 +138,8 @@ export default function TodosInspectorPanel() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      {/* Progress Header + Filter Chips */}
-      <div className="shrink-0 border-b border-border/70 px-3.5 py-3">
+      {/* Progress Header + Unified Segmented Filter */}
+      <div className="shrink-0 border-b border-border/60 px-3.5 py-3">
         <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-1.5 font-medium text-foreground">
             <span>{t("chatUsage.todoListTitle", "任务进度")}</span>
@@ -162,7 +162,7 @@ export default function TodosInspectorPanel() {
           />
         </div>
 
-        <div className="mt-2.5 flex items-center gap-1">
+        <div className="mt-2.5 flex h-7 items-center gap-0.5 rounded-lg bg-muted/65 p-0.5">
           {(
             [
               {
@@ -181,29 +181,32 @@ export default function TodosInspectorPanel() {
                 count: doneGroupCount,
               },
             ] as const
-          ).map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={() => setFilter(chip.key)}
-              className={cn(
-                "inline-flex h-6 cursor-pointer items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors",
-                filter === chip.key
-                  ? "border-primary/35 bg-primary/12 text-primary"
-                  : "border-transparent bg-muted/60 text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              <span>{chip.label}</span>
-              <span className="font-mono text-[10px] opacity-80 tabular-nums">
-                {chip.count}
-              </span>
-            </button>
-          ))}
+          ).map((chip) => {
+            const active = filter === chip.key;
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => setFilter(chip.key)}
+                className={cn(
+                  "inline-flex h-6 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border-0 px-1.5 text-xs font-medium transition-all",
+                  active
+                    ? "bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.32)]"
+                    : "bg-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className="truncate">{chip.label}</span>
+                <span className="font-mono text-[10px] opacity-75 tabular-nums">
+                  {chip.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Todo List */}
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="flex-1 overflow-y-auto px-3.5 py-3">
         {visibleItems.length === 0 ? (
           <div className="py-10 text-center text-xs text-muted-foreground">
             {t("botsTheme.todos.filterEmpty", "该筛选下暂无待办")}
@@ -213,14 +216,16 @@ export default function TodosInspectorPanel() {
             {visibleItems.map((item) => {
               const isDone =
                 item.status === "completed" || item.status === "cancelled";
+              const showInlineBadge =
+                item.status === "in_progress" || item.status === "cancelled";
               return (
                 <li
                   key={item.id}
                   onContextMenu={(e) => menu.openAt(e, item)}
                   className={cn(
-                    "group/todo flex items-start gap-2 rounded-lg border border-border/70 bg-background/70 px-2.5 py-2 transition-colors hover:border-border hover:bg-accent/40",
+                    "group/todo flex items-start gap-2 rounded-lg border border-border/70 bg-background/90 px-2.5 py-2 transition-colors hover:border-border hover:bg-background",
                     item.status === "in_progress" &&
-                      "border-primary/30 bg-primary/[0.03]",
+                      "border-primary/35 bg-primary/[0.04]",
                   )}
                 >
                   <span className="mt-0.5 inline-flex">
@@ -237,18 +242,23 @@ export default function TodosInspectorPanel() {
                     >
                       {item.content}
                     </p>
-                    <div className="mt-1 flex items-center gap-1.5">
-                      <Badge
-                        variant={
-                          item.status === "in_progress"
-                            ? "default"
-                            : "secondary"
-                        }
-                        className="h-4 px-1.5 py-0 text-[10px] font-normal"
-                      >
-                        {t(`chatUsage.todoStatus.${item.status}`, item.status)}
-                      </Badge>
-                    </div>
+                    {showInlineBadge && (
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <Badge
+                          variant={
+                            item.status === "in_progress"
+                              ? "default"
+                              : "secondary"
+                          }
+                          className="h-4 px-1.5 py-0 text-[10px] font-normal"
+                        >
+                          {t(
+                            `chatUsage.todoStatus.${item.status}`,
+                            item.status,
+                          )}
+                        </Badge>
+                      </div>
+                    )}
                   </div>
                   {composer && (
                     <Tooltip>
@@ -257,7 +267,7 @@ export default function TodosInspectorPanel() {
                           <button
                             type="button"
                             onClick={() => askAboutTodo(item)}
-                            className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-background p-0 text-muted-foreground opacity-0 transition-opacity group-hover/todo:opacity-100 hover:border-primary/40 hover:bg-primary/10 hover:text-primary focus-visible:opacity-100"
+                            className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground opacity-0 transition-opacity group-hover/todo:opacity-100 hover:bg-accent hover:text-primary focus-visible:opacity-100"
                             aria-label={t(
                               "botsTheme.todos.followUp",
                               "追问此待办",

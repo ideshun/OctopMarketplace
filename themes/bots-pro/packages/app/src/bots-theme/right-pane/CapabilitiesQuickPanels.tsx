@@ -109,7 +109,7 @@ function PluginsQuickPanel({ agentId }: { agentId: string | null }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="flex-1 overflow-y-auto px-3.5 py-3">
         {loading ? (
           <div className="py-8 text-center text-xs text-muted-foreground">
             {t("common.loading", "加载中…")}
@@ -129,7 +129,7 @@ function PluginsQuickPanel({ agentId }: { agentId: string | null }) {
               return (
                 <li
                   key={plugin.id}
-                  className="flex items-start justify-between gap-2.5 rounded-lg border border-border/70 bg-background/70 px-3 py-2.5 text-xs transition-colors hover:border-border hover:bg-accent/35"
+                  className="flex items-start justify-between gap-2.5 rounded-lg border border-border/70 bg-background/90 px-3 py-2.5 text-xs transition-colors hover:border-border hover:bg-background"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
@@ -196,12 +196,12 @@ function PluginsQuickPanel({ agentId }: { agentId: string | null }) {
           </ul>
         )}
       </div>
-      <div className="flex shrink-0 flex-col gap-1.5 border-t border-border p-3">
+      <div className="flex shrink-0 flex-col gap-1.5 border-t border-border/60 px-3.5 py-2.5 pb-[max(10px,env(safe-area-inset-bottom,0px))]">
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="h-8 w-full justify-between text-xs"
+          className="h-8 w-full justify-between bg-background text-xs"
           onClick={() => openSettingsRoute("/personalization/plugins")}
         >
           <span>
@@ -313,20 +313,20 @@ function SkillsQuickPanel({ agentId }: { agentId: string | null }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-2 border-b border-border/70 p-3">
+      <div className="shrink-0 space-y-2 border-b border-border/60 px-3.5 py-3">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="h-8 pl-8 text-xs"
+            className="h-8 bg-background/90 pl-8 text-xs"
             placeholder={t(
               "botsTheme.capabilities.searchSkills",
               "搜索技能名称或 /slug…",
             )}
           />
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex h-7 items-center gap-0.5 rounded-lg bg-muted/65 p-0.5">
           {(
             [
               {
@@ -342,25 +342,28 @@ function SkillsQuickPanel({ agentId }: { agentId: string | null }) {
                 label: t("botsTheme.capabilities.builtinSkills", "内置"),
               },
             ] as const
-          ).map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={() => setScope(chip.key)}
-              className={cn(
-                "inline-flex h-6 cursor-pointer items-center rounded-full border px-2 text-[11px] font-medium transition-colors",
-                scope === chip.key
-                  ? "border-primary/35 bg-primary/12 text-primary"
-                  : "border-transparent bg-muted/60 text-muted-foreground hover:bg-accent hover:text-foreground",
-              )}
-            >
-              {chip.label}
-            </button>
-          ))}
+          ).map((chip) => {
+            const active = scope === chip.key;
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => setScope(chip.key)}
+                className={cn(
+                  "inline-flex h-6 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md border-0 px-2 text-xs font-medium transition-all",
+                  active
+                    ? "bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.32)]"
+                    : "bg-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="flex-1 overflow-y-auto px-3.5 py-3">
         {loading ? (
           <div className="py-8 text-center text-xs text-muted-foreground">
             {t("common.loading", "加载中…")}
@@ -380,7 +383,7 @@ function SkillsQuickPanel({ agentId }: { agentId: string | null }) {
               <li
                 key={skill.slug}
                 onContextMenu={(e) => menu.openAt(e, skill)}
-                className="group/skill flex items-start justify-between gap-2 rounded-lg border border-border/70 bg-background/70 px-3 py-2 text-xs transition-colors hover:border-primary/35 hover:bg-accent/45"
+                className="group/skill flex items-start justify-between gap-2 rounded-lg border border-border/70 bg-background/90 px-3 py-2 text-xs transition-colors hover:border-primary/35 hover:bg-background"
               >
                 <button
                   type="button"
@@ -418,12 +421,12 @@ function SkillsQuickPanel({ agentId }: { agentId: string | null }) {
         )}
       </div>
 
-      <div className="shrink-0 border-t border-border p-3">
+      <div className="shrink-0 border-t border-border/60 px-3.5 py-2.5 pb-[max(10px,env(safe-area-inset-bottom,0px))]">
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="h-8 w-full justify-between text-xs"
+          className="h-8 w-full justify-between bg-background text-xs"
           onClick={() => openSettingsRoute("/personalization/skills")}
         >
           <span>
@@ -479,7 +482,7 @@ function ChannelsQuickPanel({ agentId }: { agentId: string | null }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {channels.length > 0 && (
-        <div className="flex shrink-0 items-center justify-between border-b border-border/70 px-3.5 py-2 text-[11px] text-muted-foreground">
+        <div className="flex shrink-0 items-center justify-between border-b border-border/60 px-3.5 py-2 text-[11px] text-muted-foreground">
           <span>
             {t("botsTheme.capabilities.boundChannels", {
               count: channels.length,
@@ -496,7 +499,7 @@ function ChannelsQuickPanel({ agentId }: { agentId: string | null }) {
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="flex-1 overflow-y-auto px-3.5 py-3">
         {loading ? (
           <div className="py-8 text-center text-xs text-muted-foreground">
             {t("common.loading", "加载中…")}
@@ -516,7 +519,7 @@ function ChannelsQuickPanel({ agentId }: { agentId: string | null }) {
               return (
                 <li
                   key={ch.id}
-                  className="flex items-start justify-between gap-2 rounded-lg border border-border/70 bg-background/70 px-3 py-2.5 text-xs transition-colors hover:border-border hover:bg-accent/35"
+                  className="flex items-start justify-between gap-2 rounded-lg border border-border/70 bg-background/90 px-3 py-2.5 text-xs transition-colors hover:border-border hover:bg-background"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 font-medium text-foreground">
@@ -567,12 +570,12 @@ function ChannelsQuickPanel({ agentId }: { agentId: string | null }) {
         )}
       </div>
 
-      <div className="shrink-0 border-t border-border p-3">
+      <div className="shrink-0 border-t border-border/60 px-3.5 py-2.5 pb-[max(10px,env(safe-area-inset-bottom,0px))]">
         <Button
           type="button"
           variant="outline"
           size="sm"
-          className="h-8 w-full justify-between text-xs"
+          className="h-8 w-full justify-between bg-background text-xs"
           onClick={() => openSettingsRoute("/personalization/channels")}
         >
           <span>

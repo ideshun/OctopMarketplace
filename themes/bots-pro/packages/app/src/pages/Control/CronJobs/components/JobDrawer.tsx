@@ -4,12 +4,19 @@ import {
   Input,
   Select,
   Switch,
+  Button,
   Divider,
   Typography,
   Alert,
   DatePicker,
 } from "@/ui";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@octop/ui";
+import {
+  Sheet,
+  SheetContent,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from "@octop/ui";
 import dayjs, { type Dayjs } from "dayjs";
 import { useTranslation } from "react-i18next";
 import type { FormInstance } from "@/ui";
@@ -700,6 +707,12 @@ export function JobDrawer({
             )}
           </Form>
         </div>
+        <SheetFooter className="shrink-0 flex-row items-center justify-end gap-2 border-t border-border">
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
+          <Button type="primary" onClick={() => form.submit()}>
+            {t("common.save")}
+          </Button>
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   );

@@ -129,7 +129,7 @@ export default function BotsAppShell() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const [inspectorWidth, setInspectorWidthState] = useState(() =>
-    readClampedWidth(INSPECTOR_WIDTH_KEY, 340, 300, 520),
+    readClampedWidth(INSPECTOR_WIDTH_KEY, 344, 320, 520),
   );
   const [inspectorOpen, setInspectorOpen] = useState(() => !isCompactDesktop);
   const [activeInspectorPanel, setActiveInspectorPanel] =
@@ -154,7 +154,7 @@ export default function BotsAppShell() {
               272,
               window.innerWidth -
                 480 -
-                40 -
+                44 -
                 (inspectorOpen ? inspectorWidth : 0),
             )
           : 340;
@@ -177,15 +177,15 @@ export default function BotsAppShell() {
       const viewportMax =
         typeof window !== "undefined" && !isCompactDesktop
           ? Math.max(
-              300,
+              320,
               window.innerWidth -
                 480 -
-                40 -
+                44 -
                 (!sidebarCollapsed ? sidebarWidth : 0),
             )
           : 520;
       const maxAllowed = Math.min(520, viewportMax);
-      const clamped = Math.min(maxAllowed, Math.max(300, Math.round(width)));
+      const clamped = Math.min(maxAllowed, Math.max(320, Math.round(width)));
       setInspectorWidthState(clamped);
       if (persist) {
         try {
@@ -237,13 +237,16 @@ export default function BotsAppShell() {
     [],
   );
 
-  const openInspectorPanel = useCallback((panel: InspectorPanelId) => {
-    setActiveInspectorPanel(panel);
-    setInspectorOpen(true);
-    if (DOCK_BACKED_PANELS.has(panel)) {
-      chatStageRef.current?.openDockPanel(panel);
-    }
-  }, []);
+  const openInspectorPanel = useCallback(
+    (panel: InspectorPanelId, opts?: { syncDock?: boolean }) => {
+      setActiveInspectorPanel(panel);
+      setInspectorOpen(true);
+      if (opts?.syncDock !== false && DOCK_BACKED_PANELS.has(panel)) {
+        chatStageRef.current?.openDockPanel(panel);
+      }
+    },
+    [],
+  );
 
   const toggleInspectorPanel = useCallback(
     (panel: InspectorPanelId) => {
@@ -304,7 +307,7 @@ export default function BotsAppShell() {
       const viewportMax = !isCompactDesktop
         ? Math.max(
             272,
-            window.innerWidth - 480 - 40 - (inspectorOpen ? inspectorWidth : 0),
+            window.innerWidth - 480 - 44 - (inspectorOpen ? inspectorWidth : 0),
           )
         : 340;
       const maxAllowed = Math.min(340, viewportMax);
@@ -465,7 +468,7 @@ export default function BotsAppShell() {
                     <SheetContent
                       side="left"
                       showClose={false}
-                      className="w-[min(304px,86vw)] max-w-none p-0 sm:max-w-none"
+                      className="w-[min(308px,88vw)] max-w-none p-0 sm:max-w-none"
                     >
                       <SheetHeader className="sr-only">
                         <SheetTitle>Octop Bot</SheetTitle>

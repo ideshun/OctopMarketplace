@@ -9395,7 +9395,11 @@
       "filterExperts": "专家",
       "filterCloud": "云端",
       "filterUnread": "未读",
-      "noFilterResults": "该筛选下暂无专家"
+      "noFilterResults": "该筛选下暂无专家",
+      "collapseRail": "收起左侧栏",
+      "expandRail": "展开左侧栏",
+      "filterLabel": "专家筛选",
+      "showMoreSessions": "展开更多会话"
     },
     "primary": {
       "badge": "Super Agent",
@@ -9497,6 +9501,7 @@
       "emptyCapability": "暂无已配置项",
       "manageInSettings": "在设置中心管理",
       "panelEmpty": "正在准备面板或当前无内容",
+      "trajectoryDisabled": "当前专家未开启运行轨迹",
       "resize": "调整右侧面板宽度",
       "tabsLabel": "专家信息视图",
       "tabOverview": "概览",

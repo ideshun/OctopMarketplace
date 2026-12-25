@@ -1,7 +1,7 @@
 {
   "id": "bots-pro",
   "name": "Octop Bots Pro",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "entry": "dist",
   "author": "ideshun",
   "description": "Shadcn-crafted 3-column Bots workspace theme focused on experts, with 100% Octop console parity.",

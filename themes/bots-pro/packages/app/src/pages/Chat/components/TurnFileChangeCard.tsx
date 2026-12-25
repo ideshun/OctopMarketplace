@@ -141,6 +141,9 @@ export default function TurnFileChangeCard({
     return null;
   }, [messages]);
 
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+
   // Live turns carry a client-side message id; checkpoints are keyed by the
   // harness assistant id. The newest checkpoint in the thread is exactly this
   // turn while it is the latest one, so resolve that id until a reload gives
@@ -154,17 +157,18 @@ export default function TurnFileChangeCard({
   useEffect(() => {
     if (!isLatestTurn || !agentId || !threadId || !messageId || streaming)
       return;
+    const ownKey = summaryCacheKey(agentId, threadId, messageId);
+    const cachedOwn = turnSummaryCache.get(ownKey);
+    if (cachedOwn && cachedOwn.files.length > 0) return;
     let cancelled = false;
     void (async () => {
       try {
-        const own = await fileCheckpointsApi.turnSummary(
-          agentId,
-          threadId,
-          messageId,
-        );
+        const own =
+          cachedOwn ??
+          (await fileCheckpointsApi.turnSummary(agentId, threadId, messageId));
         if (cancelled || own.files.length > 0) {
           if (!cancelled && own.files.length > 0) {
-            cacheSummary(summaryCacheKey(agentId, threadId, messageId), own);
+            cacheSummary(ownKey, own);
           }
           return;
         }
@@ -186,7 +190,7 @@ export default function TurnFileChangeCard({
         );
         if (
           cancelled ||
-          !checkpointMatchesGroup(summary.files, messages, agentId)
+          !checkpointMatchesGroup(summary.files, messagesRef.current, agentId)
         ) {
           return;
         }
@@ -202,7 +206,7 @@ export default function TurnFileChangeCard({
     return () => {
       cancelled = true;
     };
-  }, [isLatestTurn, agentId, threadId, messageId, streaming, messages]);
+  }, [isLatestTurn, agentId, threadId, messageId, streaming]);
 
   const effectiveMessageId = resolvedMessageId ?? messageId;
   const canCheckpoint = Boolean(agentId && threadId && effectiveMessageId);

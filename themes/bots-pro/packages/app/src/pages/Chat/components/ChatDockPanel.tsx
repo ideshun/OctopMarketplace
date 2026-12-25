@@ -12,6 +12,7 @@ import { Dropdown, Spin, Tooltip } from "@/ui";
 import type { MenuProps } from "@/ui";
 import {
   Activity,
+  ArrowLeft,
   BookOpen,
   Check,
   FilePen,
@@ -104,6 +105,12 @@ interface ChatDockPanelProps {
   hideLayoutMenu?: boolean;
   /** Show only the active panel as a plain inspector-style title (no tab pills). */
   plainHeader?: boolean;
+  /** Hide the outer dock toolbar (e.g. compact drawer where parent tab strip owns chrome). */
+  hideHeader?: boolean;
+  /** Hide the close button in the dock toolbar when parent header already provides close. */
+  hideClose?: boolean;
+  /** Fallback back handler in plainHeader mode when closing the only open sub-document tab. */
+  onPlainBack?: () => void;
 }
 
 function hasOpenKind(tabs: readonly DockTab[], kind: DockTab["kind"]): boolean {
@@ -256,6 +263,9 @@ const ChatDockPanel: React.FC<ChatDockPanelProps> = ({
   addTab,
   hideLayoutMenu = false,
   plainHeader = false,
+  hideHeader = false,
+  hideClose = false,
+  onPlainBack,
 }) => {
   const { t } = useTranslation();
   const currentUser = useCurrentUser();
@@ -569,8 +579,40 @@ const ChatDockPanel: React.FC<ChatDockPanelProps> = ({
     </div>
   );
 
+  const isSubDocumentTab = Boolean(
+    activeTab &&
+      (activeTab.kind === "file" ||
+        activeTab.kind === "turnDiff" ||
+        activeTab.kind === "knowledge" ||
+        activeTab.kind === "toolUi" ||
+        activeTab.kind === "gitHistory"),
+  );
+
+  const handlePlainBack = useCallback(() => {
+    if (!activeTab) return;
+    if (openTabs.length > 1) {
+      onCloseTab(activeTab.id);
+    } else if (onPlainBack) {
+      onPlainBack();
+    } else {
+      onCloseTab(activeTab.id);
+    }
+  }, [activeTab, onCloseTab, onPlainBack, openTabs.length]);
+
   const plainTitle = activeTab ? (
     <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground [&_svg]:size-[15px] [&_svg]:shrink-0 [&_svg]:text-muted-foreground [&>span]:min-w-0 [&>span]:truncate">
+      {isSubDocumentTab && (
+        <Tooltip title={t("common.back", "返回")}>
+          <button
+            type="button"
+            onClick={handlePlainBack}
+            aria-label={t("common.back", "返回")}
+            className="-ml-1 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <ArrowLeft className="size-4" />
+          </button>
+        </Tooltip>
+      )}
       {renderTabLabel(activeTab)}
     </div>
   ) : null;
@@ -609,6 +651,8 @@ const ChatDockPanel: React.FC<ChatDockPanelProps> = ({
       toolbarActions={toolbarActions}
       hideLayoutMenu={hideLayoutMenu}
       plainHeader={plainHeader}
+      hideHeader={hideHeader}
+      hideClose={hideClose}
       overlayMenuOpen={addTabMenuOpen}
     >
       <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
@@ -702,10 +746,11 @@ const ChatDockPanel: React.FC<ChatDockPanelProps> = ({
             }}
           >
             <TrajectoryDrawer
+              key={agentId}
               embedded
               agentId={agentId}
               threadId={threadId ?? null}
-              open={surfaceVisible}
+              open={surfaceVisible && activeTab?.kind === "trajectory"}
               onClose={() => onCloseTab("trajectory")}
             />
           </div>

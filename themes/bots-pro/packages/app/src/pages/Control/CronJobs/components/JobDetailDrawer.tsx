@@ -16,7 +16,7 @@ import {
 } from "@octop/ui";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { MessageSquare } from "lucide-react";
+import { History, MessageSquare } from "lucide-react";
 import type { CronJobSpecOutput } from "../../../../api/types";
 import { setPendingPrefillText } from "../../../Chat/hooks/chatStore";
 import { CHANNEL_LABEL_KEYS } from "../../../Agent/Channels/components/constants";
@@ -50,7 +50,7 @@ export function JobDetailDrawer({
   job,
   timeZone,
   onClose,
-  onOpenRuns: _onOpenRuns,
+  onOpenRuns,
 }: JobDetailDrawerProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -119,7 +119,7 @@ export function JobDetailDrawer({
         </SheetHeader>
         <div
           className={`min-h-0 flex-1 overflow-y-auto px-4 text-sm${
-            agentPrompt ? "" : " pb-4"
+            onOpenRuns || agentPrompt ? "" : " pb-4"
           }`}
         >
           {/* Basic information */}
@@ -303,15 +303,25 @@ export function JobDetailDrawer({
             )}
           </Descriptions>
         </div>
-        {agentPrompt ? (
+        {onOpenRuns || agentPrompt ? (
           <SheetFooter className="shrink-0 flex-row items-center justify-end gap-2 border-t border-border">
-            <Button
-              type="primary"
-              icon={<MessageSquare size={14} />}
-              onClick={handleGoToChat}
-            >
-              {t("cronJobs.goToChat", "发送到聊天")}
-            </Button>
+            {onOpenRuns ? (
+              <Button
+                icon={<History size={14} />}
+                onClick={() => onOpenRuns(job)}
+              >
+                {t("cronJobs.runs.open")}
+              </Button>
+            ) : null}
+            {agentPrompt ? (
+              <Button
+                type="primary"
+                icon={<MessageSquare size={14} />}
+                onClick={handleGoToChat}
+              >
+                {t("cronJobs.goToChat", "发送到聊天")}
+              </Button>
+            ) : null}
           </SheetFooter>
         ) : null}
       </SheetContent>

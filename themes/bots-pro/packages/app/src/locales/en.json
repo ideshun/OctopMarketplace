@@ -9395,7 +9395,11 @@
       "filterExperts": "Experts",
       "filterCloud": "Cloud",
       "filterUnread": "Unread",
-      "noFilterResults": "No experts under this filter"
+      "noFilterResults": "No experts under this filter",
+      "collapseRail": "Collapse sidebar",
+      "expandRail": "Expand sidebar",
+      "filterLabel": "Filter experts",
+      "showMoreSessions": "Show more threads"
     },
     "primary": {
       "badge": "Super Agent",
@@ -9497,6 +9501,7 @@
       "emptyCapability": "Nothing configured yet",
       "manageInSettings": "Manage in Settings",
       "panelEmpty": "Preparing panel or no content yet",
+      "trajectoryDisabled": "Trajectory is disabled for this expert",
       "resize": "Resize right panel",
       "tabsLabel": "Expert information views",
       "tabOverview": "Overview",

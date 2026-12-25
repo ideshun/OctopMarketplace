@@ -19,6 +19,8 @@ import {
   ListTodo,
   Monitor,
   Package,
+  PanelRightClose,
+  PanelRightOpen,
   Puzzle,
   Radar,
   Radio,
@@ -148,23 +150,17 @@ function RailIconButton({
             aria-label={label}
             aria-pressed={active}
             className={cn(
-              "group relative flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-transparent text-muted-foreground transition-colors duration-150",
+              "group relative flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-transparent text-muted-foreground transition-all duration-150",
               "hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
               active &&
-                "bg-accent text-foreground font-medium shadow-[inset_0_0_0_1px_var(--border)]",
+                "border-border/75 bg-background text-primary shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35)]",
               disabled &&
                 "cursor-not-allowed opacity-35 hover:bg-transparent hover:text-muted-foreground",
             )}
           >
-            {active && (
-              <span
-                aria-hidden
-                className="absolute top-2 bottom-2 -left-[7px] w-[2px] rounded-r-full bg-primary"
-              />
-            )}
             {icon}
             {badge != null && badge !== "" && badge !== 0 ? (
-              <span className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-background">
+              <span className="pointer-events-none absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-primary px-1 text-[9.5px] leading-none font-semibold text-primary-foreground tabular-nums ring-2 ring-[var(--bots-feature-surface,var(--background))]">
                 {badge}
               </span>
             ) : null}
@@ -172,7 +168,7 @@ function RailIconButton({
               <span
                 aria-hidden
                 className={cn(
-                  "pointer-events-none absolute top-1.5 right-1.5 size-2 rounded-full ring-2 ring-background",
+                  "pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full ring-2 ring-[var(--bots-feature-surface,var(--background))]",
                   dot === "green" && "bg-emerald-500",
                   dot === "amber" && "animate-pulse bg-amber-500",
                   dot === "pulse" && "animate-pulse bg-primary",
@@ -191,6 +187,7 @@ export default function FarRightFeatureRail() {
   const { t } = useTranslation();
   const {
     inspectorOpen,
+    setInspectorOpen,
     activeInspectorPanel,
     toggleInspectorPanel,
     chatStage,
@@ -207,7 +204,12 @@ export default function FarRightFeatureRail() {
     (item) => item.status === "completed",
   ).length;
   const todoTotal = todoItems.length;
+  const todoRemaining = Math.max(0, todoTotal - todoDone);
   const todoLive = chatStage?.todoLive ?? false;
+
+  const panelToggleLabel = inspectorOpen
+    ? t("chat.closeSidePanel", "收起右侧面板")
+    : t("chat.openSidePanel", "展开右侧面板");
 
   const contextGroup = useMemo<RailActionItem[]>(() => {
     const items: RailActionItem[] = [
@@ -228,10 +230,27 @@ export default function FarRightFeatureRail() {
     }
     items.push({
       id: "todos",
-      label: t("botsTheme.rail.todos", "待办清单"),
+      label:
+        todoTotal > 0
+          ? `${t(
+              "botsTheme.rail.todos",
+              "待办清单",
+            )} (${todoDone}/${todoTotal})`
+          : t("botsTheme.rail.todos", "待办清单"),
       icon: <ListTodo size={16} strokeWidth={1.75} />,
-      badge: todoTotal > 0 ? `${todoDone}/${todoTotal}` : null,
-      dot: todoLive ? "pulse" : null,
+      badge:
+        todoTotal > 0
+          ? todoRemaining > 0
+            ? todoRemaining > 99
+              ? "99+"
+              : todoRemaining
+            : null
+          : null,
+      dot: todoLive
+        ? "pulse"
+        : todoTotal > 0 && todoRemaining === 0
+        ? "green"
+        : null,
     });
     if (!sharedExpertViewer) {
       items.push({
@@ -251,6 +270,7 @@ export default function FarRightFeatureRail() {
     t,
     todoDone,
     todoLive,
+    todoRemaining,
     todoTotal,
   ]);
 
@@ -301,7 +321,7 @@ export default function FarRightFeatureRail() {
           ? t("chat.trajectorySelectSession", "请选择会话查看运行轨迹")
           : t("botsTheme.rail.trajectory", "运行轨迹"),
         icon: <Activity size={16} strokeWidth={1.75} />,
-        disabled: !agentChatReady || !activeThreadId,
+        disabled: !agentChatReady,
       });
     }
     return items;
@@ -318,55 +338,91 @@ export default function FarRightFeatureRail() {
     <aside
       data-slot="bots-feature-rail"
       aria-label={t("botsTheme.rail.ariaLabel", "快捷功能栏")}
-      className="flex h-full w-10 shrink-0 flex-col items-center gap-0.5 border-l border-border/60 py-2 select-none"
+      className="flex h-full w-11 shrink-0 flex-col items-center border-l border-border/60 select-none"
     >
-      <div className="flex flex-col items-center gap-0.5">
-        {contextGroup.map((item) => (
-          <RailIconButton
-            key={item.id}
-            active={inspectorOpen && activeInspectorPanel === item.id}
-            disabled={item.disabled}
-            label={item.label}
-            icon={item.icon}
-            badge={item.badge}
-            dot={item.dot}
-            onClick={() => toggleInspectorPanel(item.id)}
+      {/* Top 44x44 datum anchor: dedicated inspector toggle aligned with the 44px header line */}
+      <div className="flex h-[44px] w-full shrink-0 items-center justify-center border-b border-border/60">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                onClick={() => setInspectorOpen(!inspectorOpen)}
+                aria-label={panelToggleLabel}
+                aria-expanded={inspectorOpen}
+                className={cn(
+                  "inline-flex size-8 cursor-pointer items-center justify-center rounded-lg border-0 bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
+                  inspectorOpen && "text-foreground",
+                )}
+              >
+                {inspectorOpen ? (
+                  <PanelRightClose size={16} strokeWidth={1.8} />
+                ) : (
+                  <PanelRightOpen size={16} strokeWidth={1.8} />
+                )}
+              </button>
+            }
           />
-        ))}
+          <TooltipContent side="left">{panelToggleLabel}</TooltipContent>
+        </Tooltip>
       </div>
 
-      <div className="my-0.5 h-px w-5 bg-border/60" aria-hidden />
+      {/* Grouped panel shortcuts */}
+      <div className="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex flex-col items-center gap-1">
+          {contextGroup.map((item) => (
+            <RailIconButton
+              key={item.id}
+              active={inspectorOpen && activeInspectorPanel === item.id}
+              disabled={item.disabled}
+              label={item.label}
+              icon={item.icon}
+              badge={item.badge}
+              dot={item.dot}
+              onClick={() => toggleInspectorPanel(item.id)}
+            />
+          ))}
+        </div>
 
-      <div className="flex flex-col items-center gap-0.5">
-        {capabilityGroup.map((item) => (
-          <RailIconButton
-            key={item.id}
-            active={inspectorOpen && activeInspectorPanel === item.id}
-            disabled={item.disabled}
-            label={item.label}
-            icon={item.icon}
-            badge={item.badge}
-            dot={item.dot}
-            onClick={() => toggleInspectorPanel(item.id)}
-          />
-        ))}
-      </div>
+        <div className="my-1.5 h-px w-5 shrink-0 bg-border/70" aria-hidden />
 
-      <div className="my-0.5 h-px w-5 bg-border/60" aria-hidden />
+        <div className="flex flex-col items-center gap-1">
+          {capabilityGroup.map((item) => (
+            <RailIconButton
+              key={item.id}
+              active={inspectorOpen && activeInspectorPanel === item.id}
+              disabled={item.disabled}
+              label={item.label}
+              icon={item.icon}
+              badge={item.badge}
+              dot={item.dot}
+              onClick={() => toggleInspectorPanel(item.id)}
+            />
+          ))}
+        </div>
 
-      <div className="flex flex-col items-center gap-0.5">
-        {toolsGroup.map((item) => (
-          <RailIconButton
-            key={item.id}
-            active={inspectorOpen && activeInspectorPanel === item.id}
-            disabled={item.disabled}
-            label={item.label}
-            icon={item.icon}
-            badge={item.badge}
-            dot={item.dot}
-            onClick={() => toggleInspectorPanel(item.id)}
-          />
-        ))}
+        {toolsGroup.length > 0 && (
+          <>
+            <div
+              className="my-1.5 h-px w-5 shrink-0 bg-border/70"
+              aria-hidden
+            />
+            <div className="flex flex-col items-center gap-1">
+              {toolsGroup.map((item) => (
+                <RailIconButton
+                  key={item.id}
+                  active={inspectorOpen && activeInspectorPanel === item.id}
+                  disabled={item.disabled}
+                  label={item.label}
+                  icon={item.icon}
+                  badge={item.badge}
+                  dot={item.dot}
+                  onClick={() => toggleInspectorPanel(item.id)}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </aside>
   );

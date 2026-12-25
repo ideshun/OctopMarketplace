@@ -17,6 +17,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Cpu,
+  PanelLeftClose,
   Plus,
   Search,
   Sparkles,
@@ -64,6 +65,7 @@ import { resolveSelectedKey } from "../../routes";
 type BotFilterMode = "all" | "experts" | "teams" | "cloud" | "unread";
 
 const THREAD_PREVIEW_LIMIT = 12;
+const THREAD_EXPANDED_LIMIT = 50;
 
 /** Cloud-collab shadow experts, including links that dropped but stay pinned. */
 function isCloudAgent(agent: OctopAgent): boolean {
@@ -101,6 +103,7 @@ export default function BotsSidebar({
   } = useAgent();
   const {
     isMobile,
+    setSidebarCollapsed,
     setMobileSidebarOpen,
     primaryAgentId,
     togglePrimaryAgent,
@@ -120,6 +123,11 @@ export default function BotsSidebar({
   const threadCacheRef = useRef(threadCache);
   threadCacheRef.current = threadCache;
   const [loadingMap, setLoadingMap] = useState<Record<string, boolean>>({});
+  const [hasMoreMap, setHasMoreMap] = useState<Record<string, boolean>>({});
+  const [loadingMoreMap, setLoadingMoreMap] = useState<Record<string, boolean>>(
+    {},
+  );
+  const [listScrolled, setListScrolled] = useState(false);
   const inFlightRef = useRef<Set<string>>(new Set());
 
   const liveWorkingIds = useSessionWorkIds();
@@ -157,36 +165,40 @@ export default function BotsSidebar({
   const resolvedAgentId = chatStage?.resolvedAgentId ?? activeAgentId;
   const activeThreadId = chatStage?.activeThreadId ?? null;
   const activeLiveSessions = chatStage?.sessions;
+  const activeSessionsLoading = Boolean(chatStage?.sessionsLoading);
 
   // Keep the active Bot's threads synchronized with the live ChatStage list
   useEffect(() => {
-    if (!resolvedAgentId || !activeLiveSessions) return;
+    if (!resolvedAgentId || !activeLiveSessions || activeSessionsLoading)
+      return;
     setThreadCache((prev) => {
       if (prev[resolvedAgentId] === activeLiveSessions) return prev;
       return { ...prev, [resolvedAgentId]: activeLiveSessions };
     });
-  }, [activeLiveSessions, resolvedAgentId]);
+  }, [activeLiveSessions, activeSessionsLoading, resolvedAgentId]);
 
   useEffect(() => {
     onThreadCacheChange?.(threadCache);
   }, [onThreadCacheChange, threadCache]);
 
   const fetchThreadsForBot = useCallback(
-    async (agentId: string, opts?: { force?: boolean }) => {
+    async (agentId: string, opts?: { force?: boolean; limit?: number }) => {
       if (!agentId) return;
       if (inFlightRef.current.has(agentId)) return;
       if (!opts?.force && threadCacheRef.current[agentId] !== undefined) return;
+      const limit = opts?.limit ?? THREAD_PREVIEW_LIMIT;
       inFlightRef.current.add(agentId);
-      setLoadingMap((prev) => ({ ...prev, [agentId]: true }));
+      if (limit > THREAD_PREVIEW_LIMIT) {
+        setLoadingMoreMap((prev) => ({ ...prev, [agentId]: true }));
+      } else {
+        setLoadingMap((prev) => ({ ...prev, [agentId]: true }));
+      }
       try {
-        const rows = await octopThreadsApi.list(
-          agentId,
-          THREAD_PREVIEW_LIMIT + 1,
-        );
-        const mapped = sortSessions(
-          rows.slice(0, THREAD_PREVIEW_LIMIT).map(toSession),
-        );
+        const rows = await octopThreadsApi.list(agentId, limit + 1);
+        const hasMore = rows.length > limit;
+        const mapped = sortSessions(rows.slice(0, limit).map(toSession));
         setThreadCache((prev) => ({ ...prev, [agentId]: mapped }));
+        setHasMoreMap((prev) => ({ ...prev, [agentId]: hasMore }));
       } catch {
         setThreadCache((prev) =>
           prev[agentId] ? prev : { ...prev, [agentId]: [] },
@@ -194,23 +206,41 @@ export default function BotsSidebar({
       } finally {
         inFlightRef.current.delete(agentId);
         setLoadingMap((prev) => ({ ...prev, [agentId]: false }));
+        setLoadingMoreMap((prev) => ({ ...prev, [agentId]: false }));
       }
     },
     [],
   );
 
-  // Lazy-load threads ONLY for the active Bot and explicitly expanded Bots
+  const handleLoadMoreSessions = useCallback(
+    (agentId: string) => {
+      void fetchThreadsForBot(agentId, {
+        force: true,
+        limit: THREAD_EXPANDED_LIMIT,
+      });
+    },
+    [fetchThreadsForBot],
+  );
+
+  // Fetch threads immediately for the active Bot and expanded Bots
   useEffect(() => {
     const targets = new Set<string>(expandedBotIds);
     if (resolvedAgentId) targets.add(resolvedAgentId);
     for (const id of targets) {
-      if (id === resolvedAgentId && activeLiveSessions) continue;
+      if (
+        id === resolvedAgentId &&
+        activeLiveSessions &&
+        !activeSessionsLoading
+      ) {
+        continue;
+      }
       if (threadCache[id] === undefined) {
         void fetchThreadsForBot(id);
       }
     }
   }, [
     activeLiveSessions,
+    activeSessionsLoading,
     expandedBotIds,
     fetchThreadsForBot,
     resolvedAgentId,
@@ -250,6 +280,30 @@ export default function BotsSidebar({
   const chatReadyAgents = useMemo(
     () => selectEnabledExperts(agents, resolvedAgentId, { pinActive: false }),
     [agents, resolvedAgentId],
+  );
+
+  // Background-prefetch thread lists for collapsed sidebar Bots so 0-session
+  // experts hide their expand chevron upfront (and global search covers them).
+  useEffect(() => {
+    const uncachedIds = chatReadyAgents
+      .map((a) => a.agent_id)
+      .filter((id) => Boolean(id) && threadCache[id] === undefined);
+    if (uncachedIds.length === 0) return;
+    const timer = window.setTimeout(() => {
+      for (const id of uncachedIds) {
+        void fetchThreadsForBot(id);
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [chatReadyAgents, fetchThreadsForBot, threadCache]);
+
+  const totalUnreadCount = useMemo(
+    () =>
+      chatReadyAgents.reduce(
+        (sum, agent) => sum + Math.max(0, agent.unread_count ?? 0),
+        0,
+      ),
+    [chatReadyAgents],
   );
 
   const visibleAgents = useMemo(() => {
@@ -503,11 +557,30 @@ export default function BotsSidebar({
       key={agent.agent_id}
       agent={agent}
       variant={variant}
+      isMobile={isMobile}
       isActive={agent.agent_id === resolvedAgentId}
       isPrimary={agent.agent_id === primaryAgentId}
       isExpanded={query.trim().length > 0 || expandedBotIds.has(agent.agent_id)}
       sessions={filteredSessionsFor(agent.agent_id)}
-      sessionsLoading={Boolean(loadingMap[agent.agent_id])}
+      sessionsLoading={
+        Boolean(loadingMap[agent.agent_id]) ||
+        (agent.agent_id === resolvedAgentId &&
+          activeSessionsLoading &&
+          threadCache[agent.agent_id] === undefined)
+      }
+      sessionsLoaded={
+        threadCache[agent.agent_id] !== undefined ||
+        (agent.agent_id === resolvedAgentId &&
+          activeLiveSessions !== undefined &&
+          !activeSessionsLoading)
+      }
+      hasMoreSessions={
+        agent.agent_id !== resolvedAgentId &&
+        !query.trim() &&
+        Boolean(hasMoreMap[agent.agent_id])
+      }
+      loadingMoreSessions={Boolean(loadingMoreMap[agent.agent_id])}
+      onLoadMoreSessions={handleLoadMoreSessions}
       activeThreadId={activeThreadId}
       liveWorkingIds={liveWorkingIds}
       serverTimezone={serverTimezone}
@@ -537,42 +610,90 @@ export default function BotsSidebar({
       data-slot="bots-sidebar"
       className="flex h-full min-h-0 w-full flex-col bg-sidebar text-foreground"
     >
-      {/* Top macOS traffic-light safe inset + main LOGO (both variants mounted for zero-flicker theme switch) */}
+      {/* Top 44px architectural datum band (mobile gets safe-area + 48px row + close button) */}
       <div
-        className="flex shrink-0 items-center gap-1.5"
-        style={{
-          height:
-            "max(var(--octop-shell-top-band, 0px), env(safe-area-inset-top, 0px))",
-          paddingLeft: "max(12px, var(--window-controls-inset-start, 0px))",
-        }}
+        className="flex shrink-0 items-center justify-between gap-2 border-b border-border/60 pr-3"
+        style={
+          isMobile
+            ? {
+                paddingTop: "env(safe-area-inset-top, 0px)",
+                minHeight: "calc(48px + env(safe-area-inset-top, 0px))",
+                paddingLeft: "12px",
+              }
+            : {
+                height: "var(--octop-shell-top-band, 44px)",
+                paddingLeft:
+                  "max(12px, var(--window-controls-inset-start, 0px))",
+              }
+        }
       >
-        <img
-          src={publicUrl("logo_horizontal_dark.png")}
-          alt="Octop"
-          className="h-7 w-auto max-w-full min-w-0 shrink object-contain object-left dark:hidden"
-        />
-        <img
-          src={publicUrl("logo_horizontal_white.png")}
-          alt="Octop"
-          className="hidden h-7 w-auto max-w-full min-w-0 shrink object-contain object-left dark:block"
-        />
-        {!isMobile && (
-          /* Let the version badge shrink without squeezing the wordmark. */
-          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
-            <CurrentVersionBadge isMobile={isMobile} />
-          </div>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <img
+            src={publicUrl("logo_horizontal_dark.png")}
+            alt="Octop"
+            className="h-6 w-auto max-w-full min-w-0 shrink object-contain object-left dark:hidden"
+          />
+          <img
+            src={publicUrl("logo_horizontal_white.png")}
+            alt="Octop"
+            className="hidden h-6 w-auto max-w-full min-w-0 shrink object-contain object-left dark:block"
+          />
+          {!isMobile && (
+            /* Let the version badge shrink without squeezing the wordmark. */
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+              <CurrentVersionBadge isMobile={isMobile} />
+            </div>
+          )}
+        </div>
+
+        {isMobile ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-8 shrink-0 rounded-md text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+            onClick={() => setMobileSidebarOpen(false)}
+            aria-label={t("common.close", "关闭")}
+          >
+            <X size={16} strokeWidth={1.85} />
+          </Button>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 shrink-0 rounded-md text-muted-foreground/80 hover:bg-sidebar-accent hover:text-foreground"
+                  onClick={() => setSidebarCollapsed(true)}
+                  aria-label={t("botsTheme.sidebar.collapseRail", "收起左侧栏")}
+                >
+                  <PanelLeftClose size={15} strokeWidth={1.8} />
+                </Button>
+              }
+            />
+            <TooltipContent side="bottom">
+              {t("botsTheme.sidebar.collapseRail", "收起左侧栏")}
+            </TooltipContent>
+          </Tooltip>
         )}
       </div>
 
-      {/* Header: Search + Quick Actions on row 1, full-width Filter Pills on row 2 */}
-      <div className="flex shrink-0 flex-col gap-2.5 px-3 pt-1 pb-1">
+      {/* Header: Search + Quick Actions on row 1, Segmented Filter Track on row 2 */}
+      <div
+        className={cn(
+          "flex shrink-0 flex-col gap-2 px-3 pt-2.5 pb-2 transition-colors",
+          listScrolled && "border-b border-border/60",
+        )}
+      >
         {/* Search Input + Collapse All / New Expert */}
         <div className="flex items-center gap-1.5">
           <div className="relative flex min-w-0 flex-1 items-center">
             <Search
               size={14}
               strokeWidth={1.8}
-              className="pointer-events-none absolute left-2.5 text-muted-foreground"
+              className="pointer-events-none absolute left-2.5 text-muted-foreground/80"
             />
             <input
               type="text"
@@ -582,7 +703,7 @@ export default function BotsSidebar({
                 "botsTheme.sidebar.searchPlaceholder",
                 "搜索专家或会话…",
               )}
-              className="h-8 w-full rounded-lg border border-border/80 bg-background pr-7 pl-8 text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
+              className="h-8 w-full rounded-lg border border-border/70 bg-background/85 pr-7 pl-8 text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-ring focus:bg-background"
             />
             {query && (
               <button
@@ -596,7 +717,7 @@ export default function BotsSidebar({
             )}
           </div>
 
-          <div className="-mr-1 flex shrink-0 items-center gap-0.5">
+          <div className="flex shrink-0 items-center gap-0.5">
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -662,8 +783,12 @@ export default function BotsSidebar({
           </div>
         </div>
 
-        {/* Full-width Filter Pills — never truncates "未读" at default 272px width */}
-        <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* Full-width Segmented Filter Track */}
+        <div
+          role="tablist"
+          aria-label={t("botsTheme.sidebar.filterLabel", "专家筛选")}
+          className="flex h-8 min-w-0 items-center gap-0.5 rounded-lg bg-muted/65 p-0.5"
+        >
           {(
             [
               {
@@ -687,36 +812,55 @@ export default function BotsSidebar({
                 label: t("botsTheme.sidebar.filterUnread", "未读"),
               },
             ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilterMode(tab.id)}
-              className={cn(
-                "inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md border-0 px-2 text-xs font-medium transition-colors",
-                filterMode === tab.id
-                  ? "bg-sidebar-accent text-foreground"
-                  : "bg-transparent text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground",
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
+          ).map((tab) => {
+            const active = filterMode === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setFilterMode(tab.id)}
+                className={cn(
+                  "inline-flex h-7 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md border-0 px-1.5 text-xs font-medium whitespace-nowrap transition-all",
+                  active
+                    ? "bg-background text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.32)]"
+                    : "bg-transparent text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span className="truncate">{tab.label}</span>
+                {tab.id === "unread" && totalUnreadCount > 0 && (
+                  <span
+                    className={cn(
+                      "inline-flex h-1.5 w-1.5 shrink-0 rounded-full bg-primary",
+                      active && "bg-primary",
+                    )}
+                    aria-label={String(totalUnreadCount)}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Scrollable Bots & Threads Area */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2.5 pt-0.5 pb-1">
+      <div
+        onScroll={(e) => {
+          const scrolled = e.currentTarget.scrollTop > 4;
+          if (scrolled !== listScrolled) setListScrolled(scrolled);
+        }}
+        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 pt-1 pb-2"
+      >
         {primaryBot && (
           <div className="shrink-0">{renderBotItem(primaryBot, "hero")}</div>
         )}
 
         {primaryBot && regularBots.length > 0 && (
-          <div className="flex items-center gap-2 px-1.5 pt-1">
-            <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <div className="px-1.5 pt-2 pb-0.5">
+            <span className="text-[11px] font-medium tracking-wide text-muted-foreground/80">
               {t("botsTheme.sidebar.allBots", "专家")}
             </span>
-            <span className="h-px flex-1 bg-border/80" />
           </div>
         )}
 
@@ -744,50 +888,47 @@ export default function BotsSidebar({
             )}
           </div>
         ) : (
-          <div className="flex flex-col gap-0.5 pb-2">
+          <div className="flex flex-col gap-1 pb-1">
             {regularBots.map((agent) => renderBotItem(agent, "row"))}
           </div>
         )}
 
         {appItems.length > 0 && (
-          <>
-            <div className="flex items-center gap-2 px-1.5 pt-1">
-              <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <div className="mt-1 flex flex-col gap-0.5 pb-1">
+            <div className="px-1.5 pt-2 pb-1">
+              <span className="text-[11px] font-medium tracking-wide text-muted-foreground/80">
                 {t("botsTheme.menu.apps", "应用")}
               </span>
-              <span className="h-px flex-1 bg-border/80" />
             </div>
-            <div className="flex flex-col gap-0.5 pb-2">
-              {appItems.map((app) => (
-                <button
-                  key={app.key}
-                  type="button"
-                  onClick={() => {
-                    if (app.fullPage) {
-                      window.open(app.path, "_blank", "noopener,noreferrer");
-                    } else {
-                      openSettingsRoute(app.path, {
-                        collapseModalNav: true,
-                      });
-                    }
-                  }}
-                  className={cn(
-                    "group/app relative flex h-7 cursor-pointer items-center gap-2 rounded-md px-2 text-[13px] transition-colors",
-                    selectedRouteKey === app.key
-                      ? "bg-sidebar-accent font-medium text-foreground"
-                      : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
-                  )}
-                >
-                  <span className="flex size-5 shrink-0 items-center justify-center">
-                    {app.icon}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-left">
-                    {app.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </>
+            {appItems.map((app) => (
+              <button
+                key={app.key}
+                type="button"
+                onClick={() => {
+                  if (app.fullPage) {
+                    window.open(app.path, "_blank", "noopener,noreferrer");
+                  } else {
+                    openSettingsRoute(app.path, {
+                      collapseModalNav: true,
+                    });
+                  }
+                }}
+                className={cn(
+                  "group/app relative flex h-8 cursor-pointer items-center gap-2.5 rounded-lg px-2 text-[13px] transition-colors",
+                  selectedRouteKey === app.key
+                    ? "bg-sidebar-accent font-medium text-foreground"
+                    : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
+                )}
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground group-hover/app:text-foreground">
+                  {app.icon}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-left">
+                  {app.label}
+                </span>
+              </button>
+            ))}
+          </div>
         )}
       </div>
 

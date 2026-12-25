@@ -370,7 +370,12 @@ function ChatPageInner({ routeParamsOverride }: ChatPageProps) {
     return fetchSessions(activeThreadId ?? undefined);
   }, [fetchSessions, activeThreadId]);
 
+  const settingsModalOpen = Boolean(botsWorkspace?.settingsModalOpen);
+
   useEffect(() => {
+    // BotsChatStage stays mounted underneath SettingsConsoleModal; don't fight
+    // with AgentSelector or agent-scoped settings pages while the modal is open.
+    if (settingsModalOpen) return;
     if (routeAgentId && routeAgentId !== activeAgentId) {
       setActiveAgent(routeAgentId);
     } else if (
@@ -380,7 +385,13 @@ function ChatPageInner({ routeParamsOverride }: ChatPageProps) {
     ) {
       setActiveAgent(validPrimaryAgentId);
     }
-  }, [routeAgentId, validPrimaryAgentId, activeAgentId, setActiveAgent]);
+  }, [
+    settingsModalOpen,
+    routeAgentId,
+    validPrimaryAgentId,
+    activeAgentId,
+    setActiveAgent,
+  ]);
 
   // Agent profile is agent-scoped — close when switching between two agents.
   const prevProfileAgentRef = useRef(resolvedAgentId);
@@ -1520,31 +1531,27 @@ function ChatPageInner({ routeParamsOverride }: ChatPageProps) {
     />
   );
 
+  const openBotsInspectorPanel = botsWorkspace?.openInspectorPanel;
+
   const openFileAtInShell = useCallback(
     (path?: string | null, fileAgentId?: string | null) => {
       openFileAt(path, fileAgentId);
-      if (botsWorkspace) {
-        botsWorkspace.openInspectorPanel("artifacts");
-      }
+      openBotsInspectorPanel?.("artifacts", { syncDock: false });
     },
-    [botsWorkspace, openFileAt],
+    [openBotsInspectorPanel, openFileAt],
   );
 
   const openFileListInShell = useCallback(() => {
     openFileList();
-    if (botsWorkspace) {
-      botsWorkspace.openInspectorPanel("artifacts");
-    }
-  }, [botsWorkspace, openFileList]);
+    openBotsInspectorPanel?.("artifacts", { syncDock: false });
+  }, [openBotsInspectorPanel, openFileList]);
 
   const openGitTabInShell = useCallback(
     (path?: string) => {
       openGitTab(path);
-      if (botsWorkspace) {
-        botsWorkspace.openInspectorPanel("git");
-      }
+      openBotsInspectorPanel?.("git", { syncDock: false });
     },
-    [botsWorkspace, openGitTab],
+    [openBotsInspectorPanel, openGitTab],
   );
 
   const openTurnDiffTabInShell = useCallback(
@@ -1556,41 +1563,33 @@ function ChatPageInner({ routeParamsOverride }: ChatPageProps) {
       displayPath?: string,
     ) => {
       openTurnDiffTab(aId, tId, mId, path, displayPath);
-      if (botsWorkspace) {
-        botsWorkspace.openInspectorPanel("git");
-      }
+      openBotsInspectorPanel?.("git", { syncDock: false });
     },
-    [botsWorkspace, openTurnDiffTab],
+    [openBotsInspectorPanel, openTurnDiffTab],
   );
 
   const openKnowledgeCitationInShell = useCallback(
     (citation: Parameters<typeof openKnowledgeCitation>[0]) => {
       openKnowledgeCitation(citation);
-      if (botsWorkspace) {
-        botsWorkspace.openInspectorPanel("artifacts");
-      }
+      openBotsInspectorPanel?.("artifacts", { syncDock: false });
     },
-    [botsWorkspace, openKnowledgeCitation],
+    [openBotsInspectorPanel, openKnowledgeCitation],
   );
 
   const openToolUiTabInShell = useCallback(
     (opts: { callId: string; title?: string; toolName?: string }) => {
       openToolUiTab(opts);
-      if (botsWorkspace) {
-        botsWorkspace.openInspectorPanel("artifacts");
-      }
+      openBotsInspectorPanel?.("artifacts", { syncDock: false });
     },
-    [botsWorkspace, openToolUiTab],
+    [openBotsInspectorPanel, openToolUiTab],
   );
 
   const focusToolUiTabInShell = useCallback(
     (callId: string) => {
       focusToolUiTab(callId);
-      if (botsWorkspace) {
-        botsWorkspace.openInspectorPanel("artifacts");
-      }
+      openBotsInspectorPanel?.("artifacts", { syncDock: false });
     },
-    [botsWorkspace, focusToolUiTab],
+    [focusToolUiTab, openBotsInspectorPanel],
   );
 
   const openDockPanelFromRail = useCallback(
@@ -1624,7 +1623,7 @@ function ChatPageInner({ routeParamsOverride }: ChatPageProps) {
           if (canTerminal) openTerminalTab();
           break;
         case "trajectory":
-          if (trajectoryEnabled && agentChatReady && activeThreadId) {
+          if (trajectoryEnabled && agentChatReady) {
             openTrajectoryTab();
           }
           break;
@@ -1633,7 +1632,6 @@ function ChatPageInner({ routeParamsOverride }: ChatPageProps) {
       }
     },
     [
-      activeThreadId,
       agentChatReady,
       canTerminal,
       handleOpenBrowserTab,
@@ -1731,6 +1729,7 @@ function ChatPageInner({ routeParamsOverride }: ChatPageProps) {
       activeAgent,
       activeThreadId,
       sessions,
+      sessionsLoading,
       agentChatReady,
       sharedExpertViewer,
       canTerminal,
@@ -1779,6 +1778,7 @@ function ChatPageInner({ routeParamsOverride }: ChatPageProps) {
     sessionForkDisabled,
     sessionForkDisabledHint,
     sessions,
+    sessionsLoading,
     shareLinks,
     sharedExpertViewer,
     todoPlan?.items,
