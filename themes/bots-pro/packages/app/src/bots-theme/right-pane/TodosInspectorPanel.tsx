@@ -16,7 +16,7 @@ import {
   countCompletedTodos,
   type TodoListItem,
 } from "../../utils/parseWriteTodos";
-import { useBotsWorkspace } from "../shell/BotsWorkspaceContext";
+import { useBotsChatStage } from "../shell/BotsWorkspaceContext";
 import {
   FileContextMenu,
   useComposerBridgeOptional,
@@ -47,7 +47,7 @@ function renderStatusIcon(
 
 export default function TodosInspectorPanel() {
   const { t } = useTranslation();
-  const { chatStage } = useBotsWorkspace();
+  const chatStage = useBotsChatStage();
   const composer = useComposerBridgeOptional();
   const [filter, setFilter] = useState<TodoFilter>("all");
   const menu = useContextMenuState<TodoListItem>();

@@ -4,6 +4,28 @@ All notable changes to this theme are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 adheres to Semantic Versioning.
 
+## [0.1.4] - 2026-12-28
+
+### Added
+
+- Support for `openai-compatible` media generation providers (`mediaGeneration.ts`, `PROVIDER_LOGOS`, `MediaGeneration/index.tsx`, `zh.json`/`en.json`), including optional API keys, `http://` self-hosted endpoints, persisted candidate model lists (`image_models`/`video_models`/`three_d_models`), and inline provider test status with elapsed time inside the configuration modal.
+- Dedicated `BotsChatStageContext` (`useBotsChatStage()`) split out of `BotsWorkspaceContext` so live chat stage updates no longer re-render `ChatPage` or shell-only controls.
+- Compact `GlobalErrorBoundary` isolation around `BotsChatStage` and `BotsInspectorSlot` so a single-pane render error cannot take down the rest of the workspace or `SettingsConsoleModal`.
+- Regression tests in `controls.autocomplete.test.tsx`, `DecisionSettingsPanel.test.tsx`, `provider.test.ts`, `select.search.test.tsx`, and `index.providerDraft.test.ts`.
+
+### Changed
+
+- Stabilized `useChatNavigation` (`resetNavForAgentSwitch` / `markInitialNavDone` wrapped in `useCallback`) and `Chat/index.tsx` (`EMPTY_TODO_ITEMS`) to eliminate redundant `registerChatStage` updates.
+- Skipped no-op `setButtonStyle` state updates in `useToolUiDockButtonStyle` when `ResizeObserver` reports unchanged coordinates.
+
+### Fixed
+
+- Fixed React 19 void-element crash (`input is a void element tag`) when opening Decision Model edit drawers (`JEV`, `Microsoft`, `Custom`): `AutoComplete` now filters all non-DOM props, clones custom child inputs (`<Input />`) cleanly via `cloneElement` to preserve their full props and handlers, adds `aria-invalid`/`status` error borders and `Escape` dismissal, and guards `TimePicker` against `children` forwarding.
+- Fixed single-select `Select showSearch` interaction (`select.tsx`): hides the underlying label span while searching, displays the selected option as placeholder, stops leaking non-matching selected values into filtered results, and prevents clicking inside the active search input from closing the dropdown.
+- Hardened `providerApi.listResolvedModels`, `bridgeApi.listResolvedModels`, and `useChatComposerResources` against malformed non-array `/api/providers/resolved` payloads by rejecting invalid responses (preventing both runtime crashes and accidental clearing of saved thread model overrides).
+- Added strict payload normalization (`isPresetId` + `normalizeDecisionSettings`) and separated server save from local state hydration in `DecisionSettingsPanel` so malformed responses neither crash the page nor misreport a successful save as failed.
+- Updated `AssistantProcessSummary.test.tsx` for `keepMounted={hasOpened}` (`not.toBeVisible()` + `aria-expanded="false"`) and fixed async race conditions in `Overview.test.tsx` and `ProfileOverview.test.tsx`.
+
 ## [0.1.3] - 2026-12-25
 
 ### Added

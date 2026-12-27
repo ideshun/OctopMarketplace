@@ -18,6 +18,19 @@ function findToolUiCard(root: HTMLElement): HTMLElement | null {
   );
 }
 
+function sameDockButtonStyle(
+  prev: CSSProperties | undefined,
+  next: CSSProperties | undefined,
+): boolean {
+  if (prev === next) return true;
+  if (!prev || !next) return false;
+  return (
+    prev.top === next.top &&
+    prev.left === next.left &&
+    prev.right === next.right
+  );
+}
+
 /**
  * Place the dock button at the top-right of the plugin card without changing
  * the card's layout width (avoid fit-content / inline-grid shrink-to-fit).
@@ -34,24 +47,24 @@ export function useToolUiDockButtonStyle(
 
   const update = useCallback(() => {
     const root = wrapRef.current;
-    if (!root || !enabled) {
-      setButtonStyle(undefined);
-      return;
+    let next: CSSProperties | undefined;
+    if (root && enabled) {
+      const card = findToolUiCard(root);
+      if (!card) {
+        next = { top: DOCK_BTN_INSET, right: DOCK_BTN_INSET };
+      } else {
+        const rootRect = root.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        next = {
+          top: Math.max(0, cardRect.top - rootRect.top) + DOCK_BTN_INSET,
+          left:
+            Math.max(0, cardRect.right - rootRect.left) -
+            DOCK_BTN_SIZE -
+            DOCK_BTN_INSET,
+        };
+      }
     }
-    const card = findToolUiCard(root);
-    if (!card) {
-      setButtonStyle({ top: DOCK_BTN_INSET, right: DOCK_BTN_INSET });
-      return;
-    }
-    const rootRect = root.getBoundingClientRect();
-    const cardRect = card.getBoundingClientRect();
-    setButtonStyle({
-      top: Math.max(0, cardRect.top - rootRect.top) + DOCK_BTN_INSET,
-      left:
-        Math.max(0, cardRect.right - rootRect.left) -
-        DOCK_BTN_SIZE -
-        DOCK_BTN_INSET,
-    });
+    setButtonStyle((prev) => (sameDockButtonStyle(prev, next) ? prev : next));
   }, [enabled]);
 
   useLayoutEffect(() => {

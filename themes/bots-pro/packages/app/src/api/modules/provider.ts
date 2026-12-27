@@ -25,10 +25,15 @@ export interface ModelTemplate {
 export const providerApi = {
   listProviders: () => request<ProviderInfo[]>("/models"),
 
-  listResolvedModels: (agentId?: string | null) =>
-    request<ResolvedModel[]>("/providers/resolved", {
+  listResolvedModels: async (agentId?: string | null) => {
+    const data = await request<unknown>("/providers/resolved", {
       headers: bridgeAgentHeaders(agentId),
-    }),
+    });
+    if (!Array.isArray(data)) {
+      throw new Error("Invalid resolved models response");
+    }
+    return data as ResolvedModel[];
+  },
 
   getActiveModel: (agentId?: string | null) =>
     request<{ provider_name: string; model: string }>(

@@ -4,7 +4,8 @@ export type MediaProviderName =
   | "volcengine"
   | "dashscope"
   | "minimax"
-  | "tencent-tokenhub";
+  | "tencent-tokenhub"
+  | "openai-compatible";
 
 export interface MediaProviderPreset {
   provider: MediaProviderName;
@@ -13,6 +14,8 @@ export interface MediaProviderPreset {
   image_models: string[];
   video_models: string[];
   three_d_models: string[];
+  requires_api_key?: boolean;
+  allow_http?: boolean;
 }
 
 export interface MediaProviderSettings {
@@ -27,6 +30,9 @@ export interface MediaProviderSettings {
   image_model: string;
   video_model: string;
   three_d_model: string;
+  image_models?: string[];
+  video_models?: string[];
+  three_d_models?: string[];
   api_key_set: boolean;
   configured: boolean;
 }
@@ -43,6 +49,9 @@ export interface MediaProviderInput {
   image_model: string;
   video_model: string;
   three_d_model: string;
+  image_models?: string[];
+  video_models?: string[];
+  three_d_models?: string[];
   api_key?: string | null;
   clear_api_key?: boolean;
 }

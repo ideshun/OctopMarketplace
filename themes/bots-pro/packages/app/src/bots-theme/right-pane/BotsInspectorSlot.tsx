@@ -30,9 +30,11 @@ import {
 } from "lucide-react";
 import {
   DOCK_BACKED_PANELS,
+  useBotsChatStage,
   useBotsWorkspace,
   type InspectorPanelId,
 } from "../shell/BotsWorkspaceContext";
+import GlobalErrorBoundary from "../../components/ErrorBoundary";
 import type { DockTab } from "../../pages/Chat/hooks/useChatDockPanel";
 import ChatDockPanels from "../../pages/Chat/components/ChatDockPanels";
 import { beginPointerDragSession } from "../../hooks/usePointerDragSession";
@@ -301,8 +303,8 @@ export default function BotsInspectorSlot() {
     activeInspectorPanel,
     inspectorWidth,
     setInspectorWidth,
-    chatStage,
   } = useBotsWorkspace();
+  const chatStage = useBotsChatStage();
 
   const meta = PANEL_META[activeInspectorPanel];
   const isDockPanel = DOCK_BACKED_PANELS.has(activeInspectorPanel);
@@ -557,62 +559,70 @@ export default function BotsInspectorSlot() {
       )}
 
       {/* Keep-alive ChatDockPanels host (preserved across panel switches) */}
-      {dockProps && hasKeepAliveDock && (
-        <div
-          className={cn(
-            "min-h-0 flex-1 flex-col overflow-hidden [&_[data-dock-panel]]:rounded-none [&_[data-dock-panel]]:border-0 [&_[data-dock-panel]]:shadow-none",
-            showDockNow ? "flex" : "hidden",
-          )}
-        >
-          <ChatDockPanels
-            {...dockProps}
-            addTab={undefined}
-            hideLayoutMenu
-            plainHeader
-            hideHeader={isCompactDesktop && !isDockSubDocument}
-            hideClose={isCompactDesktop}
-            onPlainBack={() => openInspectorPanel(activeInspectorPanel)}
-            isMobile={false}
-            dockOpen={showDockNow}
-            dockMode="right"
-            onClose={() => setInspectorOpen(false)}
-          />
-        </div>
-      )}
+      <GlobalErrorBoundary
+        resetKey={`${resolvedAgentId ?? ""}:${
+          dockProps?.threadId ?? ""
+        }:${activeInspectorPanel}`}
+        compact
+        onHome={() => openInspectorPanel("info")}
+      >
+        {dockProps && hasKeepAliveDock && (
+          <div
+            className={cn(
+              "min-h-0 flex-1 flex-col overflow-hidden [&_[data-dock-panel]]:rounded-none [&_[data-dock-panel]]:border-0 [&_[data-dock-panel]]:shadow-none",
+              showDockNow ? "flex" : "hidden",
+            )}
+          >
+            <ChatDockPanels
+              {...dockProps}
+              addTab={undefined}
+              hideLayoutMenu
+              plainHeader
+              hideHeader={isCompactDesktop && !isDockSubDocument}
+              hideClose={isCompactDesktop}
+              onPlainBack={() => openInspectorPanel(activeInspectorPanel)}
+              isMobile={false}
+              dockOpen={showDockNow}
+              dockMode="right"
+              onClose={() => setInspectorOpen(false)}
+            />
+          </div>
+        )}
 
-      {/* Native Bots Inspector Panels */}
-      {!showDockNow && (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          {activeInspectorPanel === "info" && <ExpertInfoPanel />}
-          {activeInspectorPanel === "todos" && <TodosInspectorPanel />}
-          {(activeInspectorPanel === "plugins" ||
-            activeInspectorPanel === "skills" ||
-            activeInspectorPanel === "channels") && (
-            <CapabilitiesQuickPanels kind={activeInspectorPanel} />
-          )}
-          {isDockPanel && (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-xs text-muted-foreground">
-              <span className="opacity-40">{meta.icon}</span>
-              <p className="m-0">
-                {activeInspectorPanel === "trajectory" && !trajectoryEnabled
-                  ? t(
-                      "botsTheme.inspector.trajectoryDisabled",
-                      "当前专家未开启运行轨迹",
-                    )
-                  : !agentChatReady &&
-                    (activeInspectorPanel === "trajectory" ||
-                      activeInspectorPanel === "workspace" ||
-                      activeInspectorPanel === "git")
-                  ? t("workspace.requiresRunning", "专家运行中才可查看")
-                  : t(
-                      "botsTheme.inspector.panelEmpty",
-                      "正在准备面板或当前无内容",
-                    )}
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+        {/* Native Bots Inspector Panels */}
+        {!showDockNow && (
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            {activeInspectorPanel === "info" && <ExpertInfoPanel />}
+            {activeInspectorPanel === "todos" && <TodosInspectorPanel />}
+            {(activeInspectorPanel === "plugins" ||
+              activeInspectorPanel === "skills" ||
+              activeInspectorPanel === "channels") && (
+              <CapabilitiesQuickPanels kind={activeInspectorPanel} />
+            )}
+            {isDockPanel && (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-xs text-muted-foreground">
+                <span className="opacity-40">{meta.icon}</span>
+                <p className="m-0">
+                  {activeInspectorPanel === "trajectory" && !trajectoryEnabled
+                    ? t(
+                        "botsTheme.inspector.trajectoryDisabled",
+                        "当前专家未开启运行轨迹",
+                      )
+                    : !agentChatReady &&
+                      (activeInspectorPanel === "trajectory" ||
+                        activeInspectorPanel === "workspace" ||
+                        activeInspectorPanel === "git")
+                    ? t("workspace.requiresRunning", "专家运行中才可查看")
+                    : t(
+                        "botsTheme.inspector.panelEmpty",
+                        "正在准备面板或当前无内容",
+                      )}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+      </GlobalErrorBoundary>
     </div>
   );
 

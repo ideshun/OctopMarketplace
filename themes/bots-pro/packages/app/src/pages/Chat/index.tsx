@@ -146,6 +146,10 @@ const DOCK_BAR_CLASS =
 const DOCK_BAR_INNER_CLASS =
   "mx-auto box-border w-full max-w-[var(--chat-column-max,960px)]";
 
+const EMPTY_TODO_ITEMS: NonNullable<
+  ReturnType<typeof latestTodoPlan>
+>["items"] = [];
+
 export interface ChatPageProps {
   routeParamsOverride?: { agentId?: string; threadId?: string };
 }
@@ -1735,7 +1739,7 @@ function ChatPageInner({ routeParamsOverride }: ChatPageProps) {
       canTerminal,
       trajectoryEnabled,
       artifactCount: sharedExpertViewer ? 0 : panelFilePaths.length,
-      todoItems: todoPlan?.items ?? [],
+      todoItems: todoPlan?.items ?? EMPTY_TODO_ITEMS,
       todoLive: todoPlanLive,
       browserSessionId: browserSessionId ?? null,
       browserSessionState: browserSessionState ?? null,

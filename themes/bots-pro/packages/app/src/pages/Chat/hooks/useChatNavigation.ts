@@ -245,15 +245,15 @@ export function useChatNavigation({
     ensureThreadInList,
   ]);
 
-  const resetNavForAgentSwitch = () => {
+  const resetNavForAgentSwitch = useCallback(() => {
     initialNavDone.current = null;
     ensureThreadAttemptRef.current = null;
     preferEmptyChatRef.current = false;
-  };
+  }, []);
 
-  const markInitialNavDone = (agentId: string) => {
+  const markInitialNavDone = useCallback((agentId: string) => {
     initialNavDone.current = agentId;
-  };
+  }, []);
 
   return { resetNavForAgentSwitch, markInitialNavDone };
 }

@@ -168,10 +168,15 @@ export const bridgeApi = {
   listAgents: (connectionId: string) =>
     request<BridgeRemoteAgent[]>(`/bridge/connections/${connectionId}/agents`),
 
-  listResolvedModels: (connectionId: string) =>
-    request<ResolvedModel[]>(
+  listResolvedModels: async (connectionId: string) => {
+    const data = await request<unknown>(
       `/bridge/connections/${connectionId}/providers/resolved`,
-    ),
+    );
+    if (!Array.isArray(data)) {
+      throw new Error("Invalid resolved models response");
+    }
+    return data as ResolvedModel[];
+  },
 
   getActiveModel: (connectionId: string) =>
     request<{ provider_name: string; model: string }>(

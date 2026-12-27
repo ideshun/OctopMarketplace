@@ -167,7 +167,9 @@ export function useChatComposerResources(
   const modelsReady =
     modelCatalog !== null && modelCatalog.agentId === resolvedAgentId;
   const availableModels =
-    modelCatalog && modelCatalog.agentId === resolvedAgentId
+    modelCatalog &&
+    modelCatalog.agentId === resolvedAgentId &&
+    Array.isArray(modelCatalog.models)
       ? modelCatalog.models
       : EMPTY_MODELS;
   const [activeModelRef, setActiveModelRef] = useState<string | null>(null);
@@ -617,7 +619,7 @@ export function useChatComposerResources(
       void providerApi
         .listResolvedModels(resolvedAgentId)
         .then((data) => {
-          if (!cancelled && request === latestRequest) {
+          if (!cancelled && request === latestRequest && Array.isArray(data)) {
             setModelCatalog({ agentId: resolvedAgentId, models: data });
           }
         })

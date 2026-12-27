@@ -52,7 +52,10 @@ import {
   incomingShareProps,
   SharedAvatarMark,
 } from "../../components/SharedResourceBadge";
-import { useBotsWorkspace } from "../shell/BotsWorkspaceContext";
+import {
+  useBotsChatStage,
+  useBotsWorkspace,
+} from "../shell/BotsWorkspaceContext";
 import {
   FileContextMenu,
   normalizeWorkspaceMentionPath,
@@ -74,12 +77,12 @@ export default function ExpertInfoPanel() {
   const viewerId = useCurrentUser()?.id;
   const composer = useComposerBridgeOptional();
   const {
-    chatStage,
     isPrimaryBot,
     openEditBotDrawer,
     openSettingsRoute,
     openInspectorPanel,
   } = useBotsWorkspace();
+  const chatStage = useBotsChatStage();
 
   const agent = chatStage?.activeAgent ?? null;
   const [lifecycleBusy, setLifecycleBusy] = useState<

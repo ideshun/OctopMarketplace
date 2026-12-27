@@ -43,7 +43,10 @@ import { onSessionEvent } from "../../pages/Chat/hooks/chatStore";
 import { useSessionWorkIds } from "../../pages/Chat/hooks/useSessionWorkIds";
 import { canEditExpertFromChat } from "../../pages/Chat/components/canEditExpertFromChat";
 import { deleteConversation } from "../../pages/Chat/utils/deleteConversation";
-import { useBotsWorkspace } from "../shell/BotsWorkspaceContext";
+import {
+  useBotsChatStage,
+  useBotsWorkspace,
+} from "../shell/BotsWorkspaceContext";
 import CurrentVersionBadge from "../../components/CurrentVersionBadge";
 import { publicUrl } from "../../utils/publicUrl";
 import BotRowItem from "./BotRowItem";
@@ -109,9 +112,9 @@ export default function BotsSidebar({
     togglePrimaryAgent,
     openCreateBotDrawer,
     openEditBotDrawer,
-    chatStage,
     openSettingsRoute,
   } = useBotsWorkspace();
+  const chatStage = useBotsChatStage();
 
   const [pluginApps, setPluginApps] = useState<PluginAppItem[]>([]);
   const [extensionNavItems, setExtensionNavItems] = useState<

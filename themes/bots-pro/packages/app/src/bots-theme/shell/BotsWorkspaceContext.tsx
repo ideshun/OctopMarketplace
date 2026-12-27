@@ -157,8 +157,7 @@ export interface BotsWorkspaceContextValue {
   allBotsCollapsed: boolean;
   toggleCollapseAllBots: () => void;
 
-  // Live Chat Stage Bridge (populated by BotsChatStage)
-  chatStage: BotsChatStageBridge | null;
+  // Live Chat Stage Bridge (populated by BotsChatStage via BotsChatStageContext)
   chatStageRef: MutableRefObject<BotsChatStageBridge | null>;
   registerChatStage: (bridge: BotsChatStageBridge | null) => void;
 }
@@ -166,17 +165,22 @@ export interface BotsWorkspaceContextValue {
 const BotsWorkspaceContext = createContext<BotsWorkspaceContextValue | null>(
   null,
 );
+const BotsChatStageContext = createContext<BotsChatStageBridge | null>(null);
 
 export function BotsWorkspaceProvider({
   value,
+  chatStage = null,
   children,
 }: {
   value: BotsWorkspaceContextValue;
+  chatStage?: BotsChatStageBridge | null;
   children: ReactNode;
 }) {
   return (
     <BotsWorkspaceContext.Provider value={value}>
-      {children}
+      <BotsChatStageContext.Provider value={chatStage}>
+        {children}
+      </BotsChatStageContext.Provider>
     </BotsWorkspaceContext.Provider>
   );
 }
@@ -193,4 +197,13 @@ export function useBotsWorkspace(): BotsWorkspaceContextValue {
 
 export function useBotsWorkspaceOptional(): BotsWorkspaceContextValue | null {
   return useContext(BotsWorkspaceContext);
+}
+
+/**
+ * Subscribe to the live chat stage bridge published by `BotsChatStage`.
+ * Kept in its own context so `ChatPage` and shell-only controls never
+ * re-render when `registerChatStage` publishes updated chat state.
+ */
+export function useBotsChatStage(): BotsChatStageBridge | null {
+  return useContext(BotsChatStageContext);
 }

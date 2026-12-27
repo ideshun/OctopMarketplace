@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import {
   Fragment,
+  cloneElement,
   createContext,
+  isValidElement,
   useContext,
   useEffect,
   useId,
@@ -9,6 +11,9 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ChangeEvent,
+  type FocusEvent,
+  type KeyboardEvent,
   type ReactNode,
 } from "react";
 import dayjs, { type Dayjs } from "dayjs";
@@ -1162,6 +1167,8 @@ export function TimePicker({
   format = "HH:mm:ss",
   placeholder = uiText("选择时间", "Select time"),
   disabled,
+  status,
+  children: _children,
   className,
   style,
   ...rest
@@ -1172,12 +1179,19 @@ export function TimePicker({
   format?: string;
   placeholder?: string;
   disabled?: boolean;
+  status?: "error" | "warning";
+  children?: ReactNode;
   className?: string;
   style?: CSSProperties;
   [key: string]: any;
 }) {
+  void _children;
   const [inner, setInner] = useState<Dayjs | null>(() => toDayjs(defaultValue));
   const current = value !== undefined ? toDayjs(value) : inner;
+  const isInvalid =
+    status === "error" ||
+    rest["aria-invalid"] === true ||
+    rest["aria-invalid"] === "true";
   return (
     <input
       type="time"
@@ -1194,6 +1208,11 @@ export function TimePicker({
       }}
       className={cn(
         "h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm text-foreground shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30",
+        isInvalid &&
+          "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
+        status === "warning" &&
+          !isInvalid &&
+          "border-warning focus-visible:border-warning focus-visible:ring-warning/20",
         className,
       )}
       style={style}
@@ -1325,6 +1344,19 @@ Upload.LIST_IGNORE = "LIST_IGNORE";
 
 /* ------------------------------- AutoComplete ------------------------------ */
 
+function extractAutoCompleteInputValue(eventOrValue: unknown): string {
+  if (typeof eventOrValue === "string") return eventOrValue;
+  if (
+    eventOrValue &&
+    typeof eventOrValue === "object" &&
+    "target" in eventOrValue
+  ) {
+    const target = (eventOrValue as ChangeEvent<HTMLInputElement>).target;
+    return typeof target?.value === "string" ? target.value : "";
+  }
+  return "";
+}
+
 export function AutoComplete({
   value,
   defaultValue,
@@ -1335,6 +1367,19 @@ export function AutoComplete({
   placeholder,
   disabled,
   allowClear,
+  open: controlledOpen,
+  onOpenChange,
+  onDropdownVisibleChange,
+  loadData: _loadData,
+  notFoundContent,
+  status,
+  size = "middle",
+  popupMatchSelectWidth,
+  popupClassName,
+  dropdownRender,
+  defaultActiveFirstOption: _defaultActiveFirstOption,
+  backfill: _backfill,
+  children,
   className,
   style,
   ...rest
@@ -1355,18 +1400,38 @@ export function AutoComplete({
   onDropdownVisibleChange?: (open: boolean) => void;
   loadData?: (node: any) => Promise<unknown> | unknown;
   notFoundContent?: ReactNode;
+  status?: "error" | "warning";
+  size?: "small" | "middle" | "large";
+  popupMatchSelectWidth?: boolean | number;
+  popupClassName?: string;
+  dropdownRender?: (menu: ReactNode) => ReactNode;
+  defaultActiveFirstOption?: boolean;
+  backfill?: boolean;
+  children?: ReactNode;
   className?: string;
   style?: CSSProperties;
   [key: string]: any;
 }) {
+  void _loadData;
+  void _defaultActiveFirstOption;
+  void _backfill;
+
   const [inner, setInner] = useState(defaultValue ?? "");
   const current = value ?? inner;
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = controlledOpen !== undefined ? controlledOpen : innerOpen;
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setInnerOpen(next);
+    if (next !== open) {
+      onOpenChange?.(next);
+      onDropdownVisibleChange?.(next);
+    }
+  };
   const anchorRef = useRef<HTMLDivElement>(null);
   const { surfaceRef, style: popupStyle } = useFloating(anchorRef, open, {
     placement: "bottom",
     offset: 4,
-    matchWidth: true,
+    matchWidth: popupMatchSelectWidth !== false,
   });
   useDismiss([anchorRef, surfaceRef], () => setOpen(false), open);
 
@@ -1391,22 +1456,113 @@ export function AutoComplete({
     onChange?.(next);
   };
 
+  const isInvalid =
+    status === "error" ||
+    rest["aria-invalid"] === true ||
+    rest["aria-invalid"] === "true";
+
+  const customInput = isValidElement<Record<string, any>>(children)
+    ? children
+    : null;
+  const customProps = customInput?.props ?? {};
+  const isDisabled = disabled ?? customProps.disabled;
+  const showClearOverlay = Boolean(
+    allowClear && current && !isDisabled && !customProps.allowClear,
+  );
+
+  const inputElement = customInput ? (
+    cloneElement(customInput, {
+      ...rest,
+      ...customProps,
+      value: current,
+      disabled: isDisabled,
+      placeholder: placeholder ?? customProps.placeholder,
+      ...(status !== undefined && customProps.status === undefined
+        ? { status }
+        : {}),
+      className: cn(
+        showClearOverlay && "pr-8",
+        customProps.className as string | undefined,
+      ),
+      onFocus: (event: FocusEvent<HTMLElement>) => {
+        setOpen(true);
+        customProps.onFocus?.(event);
+        rest.onFocus?.(event);
+      },
+      onBlur: (event: FocusEvent<HTMLElement>) => {
+        customProps.onBlur?.(event);
+        rest.onBlur?.(event);
+      },
+      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+        if (event.key === "Escape") setOpen(false);
+        customProps.onKeyDown?.(event);
+        rest.onKeyDown?.(event);
+      },
+      onChange: (eventOrValue: unknown) => {
+        update(extractAutoCompleteInputValue(eventOrValue));
+        setOpen(true);
+        customProps.onChange?.(eventOrValue);
+      },
+    })
+  ) : (
+    <input
+      {...rest}
+      value={current}
+      placeholder={placeholder}
+      disabled={isDisabled}
+      onFocus={(event) => {
+        setOpen(true);
+        rest.onFocus?.(event);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setOpen(false);
+        rest.onKeyDown?.(event);
+      }}
+      onChange={(event) => {
+        update(event.target.value);
+        setOpen(true);
+      }}
+      className={cn(
+        "w-full rounded-md border border-input bg-transparent px-3 text-sm text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30",
+        size === "small" ? "h-8 text-xs" : size === "large" ? "h-10" : "h-9",
+        allowClear && "pr-8",
+        isInvalid &&
+          "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20",
+        status === "warning" &&
+          !isInvalid &&
+          "border-warning focus-visible:border-warning focus-visible:ring-warning/20",
+      )}
+    />
+  );
+
+  const menuContent =
+    filtered.length > 0 ? (
+      filtered.map((option, index) => (
+        <button
+          key={`${option.value}-${index}`}
+          type="button"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            update(String(option.value ?? ""));
+            onSelect?.(String(option.value ?? ""), option);
+            setOpen(false);
+          }}
+          className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-foreground hover:bg-accent hover:text-foreground"
+        >
+          {option.label ?? option.value}
+        </button>
+      ))
+    ) : notFoundContent ? (
+      <div className="px-2 py-1.5 text-sm text-muted-foreground">
+        {notFoundContent}
+      </div>
+    ) : null;
+
   return (
     <div className={cn("relative w-full", className)} style={style}>
       <div ref={anchorRef} className="relative">
-        <input
-          value={current}
-          placeholder={placeholder}
-          disabled={disabled}
-          onFocus={() => setOpen(true)}
-          onChange={(event) => {
-            update(event.target.value);
-            setOpen(true);
-          }}
-          className="h-9 w-full rounded-md border border-input bg-transparent px-3 pr-8 text-sm text-foreground shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30"
-          {...rest}
-        />
-        {allowClear && current ? (
+        {inputElement}
+        {showClearOverlay ? (
           <button
             type="button"
             aria-label="clear"
@@ -1417,28 +1573,17 @@ export function AutoComplete({
           </button>
         ) : null}
       </div>
-      {open && filtered.length > 0 ? (
+      {open && menuContent ? (
         <Portal>
           <div
             ref={surfaceRef}
             style={popupStyle}
-            className="max-h-[240px] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md animate-in"
+            className={cn(
+              "max-h-[240px] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md animate-in",
+              popupClassName,
+            )}
           >
-            {filtered.map((option, index) => (
-              <button
-                key={`${option.value}-${index}`}
-                type="button"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  update(String(option.value ?? ""));
-                  onSelect?.(String(option.value ?? ""), option);
-                  setOpen(false);
-                }}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-foreground hover:bg-accent hover:text-foreground"
-              >
-                {option.label ?? option.value}
-              </button>
-            ))}
+            {dropdownRender ? dropdownRender(menuContent) : menuContent}
           </div>
         </Portal>
       ) : null}

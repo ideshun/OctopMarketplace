@@ -284,7 +284,7 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps>(function Select(
       .filter((option) =>
         Array.isArray(option.options)
           ? option.options.length > 0
-          : matches(option) || option.value === selected,
+          : matches(option),
       );
   }, [mergedOptions, query, filterOption, optionFilterProp, selected]);
 
@@ -421,6 +421,15 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps>(function Select(
     singleLabel !== null && labelRender
       ? labelRender({ label: singleLabel, value: selectedValues[0] })
       : singleLabel;
+  const searchPlaceholder = useMemo(() => {
+    if (singleLabel !== null) {
+      const displayText = nodeToText(displaySingle);
+      if (displayText) return displayText;
+      const rawText = nodeToText(singleLabel);
+      if (rawText) return rawText;
+    }
+    return String(nodeToText(placeholder));
+  }, [singleLabel, displaySingle, placeholder]);
 
   const optionNode = (option: SelectOption, index: number) => {
     const isSelected = selectedValues.includes(option.value as Primitive);
@@ -532,10 +541,17 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps>(function Select(
           setOpen(true);
           inputRef.current?.focus();
         }}
-        onClick={() => {
+        onClick={(event) => {
           if (disabled) return;
           if (pressOpenedRef.current) {
             pressOpenedRef.current = false;
+            return;
+          }
+          if (
+            open &&
+            (showSearch || multiple) &&
+            event.target === inputRef.current
+          ) {
             return;
           }
           setOpen(!open);
@@ -589,6 +605,7 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps>(function Select(
             className={cn(
               "min-w-0 flex-1 truncate py-0.5",
               singleLabel === null && "text-muted-foreground",
+              open && showSearch && "hidden",
             )}
           >
             {singleLabel === null ? placeholder : displaySingle}
@@ -625,6 +642,7 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps>(function Select(
           onKeyDown={handleKeyDown}
           className={cn(
             "min-w-[8px] flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-muted-foreground",
+            !multiple && showSearch && open && "py-0.5",
             !showSearch && !multiple && "absolute inset-0 size-full opacity-0",
             !open &&
               !multiple &&
@@ -637,6 +655,8 @@ const SelectBase = forwardRef<HTMLDivElement, SelectProps>(function Select(
           placeholder={
             multiple && selectedValues.length === 0
               ? String(nodeToText(placeholder))
+              : !multiple && showSearch && open
+              ? searchPlaceholder
               : undefined
           }
         />

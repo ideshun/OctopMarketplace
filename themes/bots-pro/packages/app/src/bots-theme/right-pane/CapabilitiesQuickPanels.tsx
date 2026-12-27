@@ -16,7 +16,10 @@ import { pluginsApi, type AgentPlugin } from "../../api/modules/plugins";
 import type { ChannelRow } from "../../pages/Agent/Channels/useChannels";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { userCan } from "../../utils/permissions";
-import { useBotsWorkspace } from "../shell/BotsWorkspaceContext";
+import {
+  useBotsChatStage,
+  useBotsWorkspace,
+} from "../shell/BotsWorkspaceContext";
 import {
   FileContextMenu,
   useComposerBridgeOptional,
@@ -36,7 +39,8 @@ interface SkillRecord {
 function PluginsQuickPanel({ agentId }: { agentId: string | null }) {
   const { t } = useTranslation();
   const user = useCurrentUser();
-  const { chatStage, openSettingsRoute } = useBotsWorkspace();
+  const { openSettingsRoute } = useBotsWorkspace();
+  const chatStage = useBotsChatStage();
   const [plugins, setPlugins] = useState<AgentPlugin[]>([]);
   const [loading, setLoading] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -593,7 +597,7 @@ export default function CapabilitiesQuickPanels({
 }: {
   kind: "plugins" | "skills" | "channels";
 }) {
-  const { chatStage } = useBotsWorkspace();
+  const chatStage = useBotsChatStage();
   const agentId = chatStage?.resolvedAgentId ?? null;
 
   if (kind === "plugins") return <PluginsQuickPanel agentId={agentId} />;

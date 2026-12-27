@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   App,
   Button,
   Card,
+  Checkbox,
   Empty,
   Form,
   Input,
@@ -73,6 +74,7 @@ const { Text } = Typography;
 
 export interface MediaProviderDraft extends MediaProviderSettings {
   api_key: string;
+  clear_api_key?: boolean;
 }
 
 interface MediaGenerationDraft
@@ -87,12 +89,30 @@ interface ProviderFormValues {
   display_name: string;
   base_url: string;
   api_key: string;
+  clear_api_key?: boolean;
   image_enabled: boolean;
   video_enabled: boolean;
   three_d_enabled: boolean;
   image_model: string;
   video_model: string;
   three_d_model: string;
+}
+
+export function validateMediaBaseUrl(
+  value: string,
+  allowHttp: boolean,
+): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (!parsed.hostname) return false;
+    return allowHttp
+      ? parsed.protocol === "http:" || parsed.protocol === "https:"
+      : parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
 }
 
 function nextProviderId(
@@ -134,6 +154,7 @@ export function buildProviderDraft(
   stored: Partial<ProviderFormValues>,
 ): MediaProviderDraft {
   const merged = { ...stored, ...validated };
+  const apiKey = trimmedFormString(validated.api_key);
   return {
     ...editingProvider,
     ...validated,
@@ -154,11 +175,13 @@ export function buildProviderDraft(
         ? merged.three_d_enabled
         : editingProvider.three_d_enabled,
     three_d_model: trimmedFormString(merged.three_d_model),
-    api_key: trimmedFormString(validated.api_key),
+    api_key: apiKey,
+    clear_api_key: !apiKey && Boolean(merged.clear_api_key),
   };
 }
 
 function providerInput(provider: MediaProviderDraft): MediaProviderInput {
+  const apiKey = provider.api_key.trim();
   return {
     id: provider.id,
     provider: provider.provider,
@@ -171,7 +194,11 @@ function providerInput(provider: MediaProviderDraft): MediaProviderInput {
     image_model: provider.image_model,
     video_model: provider.video_model,
     three_d_model: provider.three_d_model,
-    api_key: provider.api_key.trim() || null,
+    image_models: provider.image_models ?? [],
+    video_models: provider.video_models ?? [],
+    three_d_models: provider.three_d_models ?? [],
+    api_key: apiKey || null,
+    clear_api_key: !apiKey && Boolean(provider.clear_api_key),
   };
 }
 
@@ -183,11 +210,29 @@ function draftSettings(
     providers: settings.providers.map((provider) => ({
       ...provider,
       api_key: "",
+      clear_api_key: false,
     })),
   };
 }
 
-function hasCredential(provider: MediaProviderDraft): boolean {
+export function providerRequiresApiKey(
+  provider: MediaProviderName,
+  preset?: MediaProviderPreset,
+): boolean {
+  if (preset && typeof preset.requires_api_key === "boolean") {
+    return preset.requires_api_key;
+  }
+  return provider !== "openai-compatible";
+}
+
+function hasCredential(
+  provider: MediaProviderDraft,
+  presetMap?: Map<MediaProviderName, MediaProviderPreset>,
+): boolean {
+  const preset = presetMap?.get(provider.provider);
+  if (!providerRequiresApiKey(provider.provider, preset)) {
+    return true;
+  }
   return provider.api_key_set || Boolean(provider.api_key.trim());
 }
 
@@ -196,6 +241,7 @@ function normalizeRoutes(
   imageRoute: string | null,
   videoRoute: string | null,
   threeDRoute: string | null,
+  presetMap?: Map<MediaProviderName, MediaProviderPreset>,
 ): Pick<
   MediaGenerationDraft,
   | "default_image_provider"
@@ -203,13 +249,16 @@ function normalizeRoutes(
   | "default_three_d_provider"
 > {
   const imageProviders = providers.filter(
-    (item) => item.enabled && item.image_enabled && hasCredential(item),
+    (item) =>
+      item.enabled && item.image_enabled && hasCredential(item, presetMap),
   );
   const videoProviders = providers.filter(
-    (item) => item.enabled && item.video_enabled && hasCredential(item),
+    (item) =>
+      item.enabled && item.video_enabled && hasCredential(item, presetMap),
   );
   const threeDProviders = providers.filter(
-    (item) => item.enabled && item.three_d_enabled && hasCredential(item),
+    (item) =>
+      item.enabled && item.three_d_enabled && hasCredential(item, presetMap),
   );
   return {
     default_image_provider: imageProviders.some(
@@ -328,6 +377,13 @@ export function MediaGenerationSettingsPanel() {
   const [savingAction, setSavingAction] = useState<string | null>(null);
   const isSaving = savingAction !== null;
   const [testing, setTesting] = useState<string | null>(null);
+  const [modalTestStatus, setModalTestStatus] = useState<{
+    kind: "credentials" | "image" | "video" | "3d";
+    state: "running" | "success" | "error";
+    message: string;
+    elapsedMs?: number;
+  } | null>(null);
+  const modalSessionRef = useRef(0);
   const [fetchingModels, setFetchingModels] = useState(false);
   const [fetchedModels, setFetchedModels] = useState<{
     image_models: string[];
@@ -392,6 +448,14 @@ export function MediaGenerationSettingsPanel() {
     [t],
   );
 
+  const presetDisplayName = useCallback(
+    (preset: MediaProviderPreset): string =>
+      preset.provider === "openai-compatible"
+        ? t("mediaGeneration.openaiCompatibleName")
+        : preset.display_name,
+    [t],
+  );
+
   const makeProvider = useCallback(
     (providerName: MediaProviderName): MediaProviderDraft | null => {
       if (!config) return null;
@@ -401,35 +465,57 @@ export function MediaGenerationSettingsPanel() {
       return {
         id: nextProviderId(providerName, config.providers),
         provider: providerName,
-        display_name: preset.display_name,
+        display_name: presetDisplayName(preset),
         enabled: true,
         base_url: preset.base_url,
-        image_enabled: true,
-        video_enabled: true,
+        image_enabled: preset.image_models.length > 0,
+        video_enabled: preset.video_models.length > 0,
         three_d_enabled: supportsThreeD,
         image_model: preset.image_models[0] || "",
         video_model: preset.video_models[0] || "",
         three_d_model: preset.three_d_models[0] || "",
+        image_models: [],
+        video_models: [],
+        three_d_models: [],
         api_key_set: false,
         configured: false,
         api_key: "",
+        clear_api_key: false,
       };
     },
-    [config, presetMap],
+    [config, presetDisplayName, presetMap],
   );
 
   const openProviderModal = (
     mode: ProviderModalMode,
     provider: MediaProviderDraft,
   ) => {
+    modalSessionRef.current += 1;
+    setModalTestStatus(null);
     setProviderModalMode(mode);
     setEditingProvider(provider);
-    setFetchedModels(null);
+    const savedImageModels = provider.image_models ?? [];
+    const savedVideoModels = provider.video_models ?? [];
+    const savedThreeDModels = provider.three_d_models ?? [];
+    const hasSavedModels =
+      savedImageModels.length > 0 ||
+      savedVideoModels.length > 0 ||
+      savedThreeDModels.length > 0;
+    setFetchedModels(
+      hasSavedModels
+        ? {
+            image_models: savedImageModels,
+            video_models: savedVideoModels,
+            three_d_models: savedThreeDModels,
+          }
+        : null,
+    );
     form.setFieldsValue({
       provider: provider.provider,
       display_name: provider.display_name,
       base_url: provider.base_url,
       api_key: "",
+      clear_api_key: false,
       image_enabled: provider.image_enabled,
       video_enabled: provider.video_enabled,
       three_d_enabled: provider.three_d_enabled,
@@ -448,12 +534,15 @@ export function MediaGenerationSettingsPanel() {
   const handleProviderTypeChange = (providerName: MediaProviderName) => {
     const next = makeProvider(providerName);
     if (!next) return;
+    modalSessionRef.current += 1;
+    setModalTestStatus(null);
     setEditingProvider(next);
     setFetchedModels(null);
     form.setFieldsValue({
       provider: next.provider,
       display_name: next.display_name,
       base_url: next.base_url,
+      clear_api_key: false,
       image_enabled: next.image_enabled,
       video_enabled: next.video_enabled,
       three_d_enabled: next.three_d_enabled,
@@ -499,17 +588,26 @@ export function MediaGenerationSettingsPanel() {
     if (!config) return;
     const provider = await providerFromForm();
     if (!provider) return;
+    const providerWithModels: MediaProviderDraft = fetchedModels
+      ? {
+          ...provider,
+          image_models: fetchedModels.image_models,
+          video_models: fetchedModels.video_models,
+          three_d_models: fetchedModels.three_d_models,
+        }
+      : provider;
     const providers =
       providerModalMode === "create"
-        ? [...config.providers, provider]
+        ? [...config.providers, providerWithModels]
         : config.providers.map((item) =>
-            item.id === provider.id ? provider : item,
+            item.id === providerWithModels.id ? providerWithModels : item,
           );
     const routes = normalizeRoutes(
       providers,
       config.default_image_provider,
       config.default_video_provider,
       config.default_three_d_provider,
+      presetMap,
     );
     if (await persist({ ...config, providers, ...routes }, "provider")) {
       setProviderModalOpen(false);
@@ -519,33 +617,74 @@ export function MediaGenerationSettingsPanel() {
   const handleTest = async (
     provider: MediaProviderDraft,
     kind: "credentials" | "image" | "video" | "3d",
+    options?: { trackInModal?: boolean },
   ) => {
     const testId = `${provider.id}:${kind}`;
+    const trackInModal = Boolean(options?.trackInModal);
+    const sessionId = modalSessionRef.current;
+    const startedAt = Date.now();
     setTesting(testId);
+    if (trackInModal) {
+      setModalTestStatus({
+        kind,
+        state: "running",
+        message: t(
+          kind === "credentials"
+            ? "mediaGeneration.testRunningCredentials"
+            : "mediaGeneration.testRunningModel",
+        ),
+      });
+    }
     try {
       const result = await mediaGenerationApi.test({
         kind,
         provider: providerInput(provider),
       });
+      const elapsedMs = Date.now() - startedAt;
       if (!result.ok) {
-        message.error(result.error || t("mediaGeneration.testFailed"));
+        const errorText = result.error || t("mediaGeneration.testFailed");
+        message.error(errorText);
+        if (trackInModal && modalSessionRef.current === sessionId) {
+          setModalTestStatus({
+            kind,
+            state: "error",
+            message: errorText,
+            elapsedMs,
+          });
+        }
         return;
       }
-      message.success(
-        t(
-          kind === "credentials"
-            ? "mediaGeneration.testSuccess"
-            : kind === "image"
-            ? "mediaGeneration.imageTestSuccess"
-            : kind === "video"
-            ? "mediaGeneration.videoTestSuccess"
-            : "mediaGeneration.threeDTestSuccess",
-        ),
+      const successText = t(
+        kind === "credentials"
+          ? "mediaGeneration.testSuccess"
+          : kind === "image"
+          ? "mediaGeneration.imageTestSuccess"
+          : kind === "video"
+          ? "mediaGeneration.videoTestSuccess"
+          : "mediaGeneration.threeDTestSuccess",
       );
+      message.success(successText);
+      if (trackInModal && modalSessionRef.current === sessionId) {
+        setModalTestStatus({
+          kind,
+          state: "success",
+          message: successText,
+          elapsedMs,
+        });
+      }
     } catch (err) {
-      message.error(
-        err instanceof Error ? err.message : t("mediaGeneration.testFailed"),
-      );
+      const elapsedMs = Date.now() - startedAt;
+      const errorText =
+        err instanceof Error ? err.message : t("mediaGeneration.testFailed");
+      message.error(errorText);
+      if (trackInModal && modalSessionRef.current === sessionId) {
+        setModalTestStatus({
+          kind,
+          state: "error",
+          message: errorText,
+          elapsedMs,
+        });
+      }
     } finally {
       setTesting(null);
     }
@@ -563,7 +702,7 @@ export function MediaGenerationSettingsPanel() {
     if (kind === "video") fields.push("video_model");
     if (kind === "3d") fields.push("three_d_model");
     const provider = await providerFromForm(fields);
-    if (provider) await handleTest(provider, kind);
+    if (provider) await handleTest(provider, kind, { trackInModal: true });
   };
 
   const handleFetchModels = async () => {
@@ -624,6 +763,7 @@ export function MediaGenerationSettingsPanel() {
       config.default_image_provider,
       config.default_video_provider,
       config.default_three_d_provider,
+      presetMap,
     );
     await persist({ ...config, providers, ...routes }, `toggle:${providerId}`);
   };
@@ -647,6 +787,7 @@ export function MediaGenerationSettingsPanel() {
           config.default_image_provider,
           config.default_video_provider,
           config.default_three_d_provider,
+          presetMap,
         );
         await persist(
           { ...config, providers, ...routes },
@@ -694,9 +835,18 @@ export function MediaGenerationSettingsPanel() {
   const modalThreeDModels =
     fetchedModels?.three_d_models ?? modalPreset?.three_d_models ?? [];
   const modalSupportsThreeD = (modalPreset?.three_d_models.length ?? 0) > 0;
+  const modalRequiresApiKey = editingProvider
+    ? providerRequiresApiKey(editingProvider.provider, modalPreset)
+    : true;
+  const modalAllowHttp =
+    modalPreset?.allow_http ??
+    editingProvider?.provider === "openai-compatible";
   const watchedApiKey = Form.useWatch("api_key", form) ?? "";
+  const watchedClearApiKey = Boolean(Form.useWatch("clear_api_key", form));
   const modalHasKey = editingProvider
-    ? editingProvider.api_key_set || Boolean(watchedApiKey.trim())
+    ? !modalRequiresApiKey ||
+      editingProvider.api_key_set ||
+      Boolean(watchedApiKey.trim())
     : false;
   const modalImageEnabled = Form.useWatch("image_enabled", form) ?? true;
   const modalVideoEnabled = Form.useWatch("video_enabled", form) ?? true;
@@ -830,7 +980,11 @@ export function MediaGenerationSettingsPanel() {
       ) : (
         <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-x-3 gap-y-4 [&>*]:min-w-0 max-[640px]:grid-cols-[minmax(0,1fr)] max-[640px]:gap-3">
           {config.providers.map((provider) => {
-            const statusReady = provider.api_key_set;
+            const requiresKey = providerRequiresApiKey(
+              provider.provider,
+              presetMap.get(provider.provider),
+            );
+            const statusReady = !requiresKey || provider.api_key_set;
             const logo = providerLogo(provider.provider);
             return (
               <OctopCard
@@ -864,8 +1018,10 @@ export function MediaGenerationSettingsPanel() {
                         }
                       >
                         {t(
-                          statusReady
+                          provider.api_key_set
                             ? "mediaGeneration.authorized"
+                            : statusReady
+                            ? "mediaGeneration.configured"
                             : "mediaGeneration.unauthorized",
                         )}
                       </OctopCardState>
@@ -1003,6 +1159,7 @@ export function MediaGenerationSettingsPanel() {
           })}
 
           {unconfiguredPresets.map((preset) => {
+            const label = presetDisplayName(preset);
             return (
               <OctopCard
                 key={`preset-${preset.provider}`}
@@ -1013,13 +1170,13 @@ export function MediaGenerationSettingsPanel() {
                   <OctopCardIcon style={{ background: "transparent" }}>
                     <img
                       src={providerLogo(preset.provider)}
-                      alt={preset.display_name}
+                      alt={label}
                       className={CATALOG_LOGO_CLASS}
                     />
                   </OctopCardIcon>
                   <OctopCardTitleBlock>
                     <OctopCardNameRow>
-                      <OctopCardName>{preset.display_name}</OctopCardName>
+                      <OctopCardName>{label}</OctopCardName>
                       <OctopCardState
                         style={{
                           color: "#fa8c16",
@@ -1068,9 +1225,13 @@ export function MediaGenerationSettingsPanel() {
                     </span>
                     <span
                       className={DETAIL_VALUE_CLASS}
-                      title={preset.video_models[0]}
+                      title={
+                        preset.video_models[0] ||
+                        t("mediaGeneration.customModelCardValue")
+                      }
                     >
-                      {preset.video_models[0]}
+                      {preset.video_models[0] ||
+                        t("mediaGeneration.customModelCardValue")}
                     </span>
                   </div>
                   {preset.three_d_models.length > 0 && (
@@ -1141,7 +1302,7 @@ export function MediaGenerationSettingsPanel() {
               <Select
                 options={presets.map((preset) => ({
                   value: preset.provider,
-                  label: preset.display_name,
+                  label: presetDisplayName(preset),
                 }))}
                 onChange={handleProviderTypeChange}
               />
@@ -1176,7 +1337,26 @@ export function MediaGenerationSettingsPanel() {
           <Form.Item
             name="base_url"
             label={t("mediaGeneration.baseUrl")}
-            rules={[{ required: true, type: "url" }]}
+            extra={
+              modalAllowHttp ? t("mediaGeneration.baseUrlSelfHostedHint") : null
+            }
+            rules={[
+              {
+                required: true,
+                validator: async (_, value: string) => {
+                  if (validateMediaBaseUrl(value ?? "", modalAllowHttp)) {
+                    return;
+                  }
+                  throw new Error(
+                    t(
+                      modalAllowHttp
+                        ? "mediaGeneration.baseUrlInvalidHttp"
+                        : "mediaGeneration.baseUrlInvalidHttps",
+                    ),
+                  );
+                },
+              },
+            ]}
           >
             <Input />
           </Form.Item>
@@ -1185,16 +1365,35 @@ export function MediaGenerationSettingsPanel() {
             label={t("mediaGeneration.apiKey")}
             extra={
               editingProvider?.api_key_set ? (
-                <Text type="secondary">
-                  <CheckCircle2 size={12} style={{ marginRight: 4 }} />
-                  {t("mediaGeneration.apiKeySet")}
-                </Text>
+                <Space direction="vertical" size={4}>
+                  <Text type="secondary">
+                    <CheckCircle2 size={12} style={{ marginRight: 4 }} />
+                    {t("mediaGeneration.apiKeySet")}
+                  </Text>
+                  {!modalRequiresApiKey && (
+                    <Form.Item
+                      name="clear_api_key"
+                      valuePropName="checked"
+                      noStyle
+                    >
+                      <Checkbox>
+                        {t("mediaGeneration.clearStoredApiKey")}
+                      </Checkbox>
+                    </Form.Item>
+                  )}
+                </Space>
               ) : null
             }
             rules={[
               {
                 validator: async (_, value: string) => {
-                  if (editingProvider?.api_key_set || value?.trim()) return;
+                  if (
+                    !modalRequiresApiKey ||
+                    editingProvider?.api_key_set ||
+                    value?.trim()
+                  ) {
+                    return;
+                  }
                   throw new Error(t("mediaGeneration.apiKeyRequired"));
                 },
               },
@@ -1203,9 +1402,11 @@ export function MediaGenerationSettingsPanel() {
             <Input.Password
               autoComplete="new-password"
               placeholder={
-                editingProvider?.api_key_set
+                editingProvider?.api_key_set && !watchedClearApiKey
                   ? t("mediaGeneration.apiKeyKeepPlaceholder")
-                  : t("mediaGeneration.apiKeyPlaceholder")
+                  : modalRequiresApiKey
+                  ? t("mediaGeneration.apiKeyPlaceholder")
+                  : t("mediaGeneration.apiKeyOptionalPlaceholder")
               }
             />
           </Form.Item>
@@ -1397,6 +1598,30 @@ export function MediaGenerationSettingsPanel() {
               </Button>
             )}
           </div>
+
+          {modalTestStatus && (
+            <Alert
+              type={
+                modalTestStatus.state === "running"
+                  ? "info"
+                  : modalTestStatus.state === "success"
+                  ? "success"
+                  : "error"
+              }
+              showIcon
+              style={{ marginTop: 12 }}
+              message={
+                modalTestStatus.elapsedMs !== undefined
+                  ? `${modalTestStatus.message}${t(
+                      "mediaGeneration.testStatusElapsed",
+                      {
+                        seconds: (modalTestStatus.elapsedMs / 1000).toFixed(1),
+                      },
+                    )}`
+                  : modalTestStatus.message
+              }
+            />
+          )}
 
           <Alert
             type="warning"

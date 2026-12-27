@@ -29,6 +29,7 @@ import {
   Terminal,
 } from "lucide-react";
 import {
+  useBotsChatStage,
   useBotsWorkspace,
   type InspectorPanelId,
 } from "../shell/BotsWorkspaceContext";
@@ -190,8 +191,8 @@ export default function FarRightFeatureRail() {
     setInspectorOpen,
     activeInspectorPanel,
     toggleInspectorPanel,
-    chatStage,
   } = useBotsWorkspace();
+  const chatStage = useBotsChatStage();
 
   const sharedExpertViewer = chatStage?.sharedExpertViewer ?? false;
   const agentChatReady = chatStage?.agentChatReady ?? false;

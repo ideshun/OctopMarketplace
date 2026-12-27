@@ -36,7 +36,10 @@ import RemoteExpertHint from "../../pages/Chat/components/RemoteExpertHint";
 import { confirmDeleteConversation } from "../../pages/Chat/utils/deleteConversation";
 import { useCollapseThinking } from "../../pages/Chat/hooks/useCollapseThinking";
 import { isImeComposing } from "../../utils/ime";
-import { useBotsWorkspace } from "../shell/BotsWorkspaceContext";
+import {
+  useBotsChatStage,
+  useBotsWorkspace,
+} from "../shell/BotsWorkspaceContext";
 
 export interface BotsChatHeaderProps {
   agent: OctopAgent | null;
@@ -80,8 +83,8 @@ export default function BotsChatHeader({
     inspectorOpen,
     setInspectorOpen,
     openInspectorPanel,
-    chatStage,
   } = useBotsWorkspace();
+  const chatStage = useBotsChatStage();
 
   const hasAnyUnread = agents.some((item) => (item.unread_count ?? 0) > 0);
   const hasMobileInspectorActivity = Boolean(
